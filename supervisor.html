@@ -453,7 +453,7 @@ const sb = window.supabase.createClient(SUPA_URL, SUPA_KEY, {
 });
 
 let ME = null;               // {id, email, name, role}
-let DRIVERS = [], ATT = [], REQS = [];   /* SCHED معرّفة مع وحدة الجدول تحت */
+let DRIVERS = [], ATT = [], REQS = [], PENDING_SCHED = {};   /* SCHED معرّفة مع وحدة الجدول تحت */
 let VIEW = 'home';
 
 /* ── توقيت الكويت ── */
@@ -674,6 +674,16 @@ async function loadRequests(){
   /* المالك بيشوف طلبات الكل (سياسة cr_read_admin)، والمشرف بيشوف
      طلباته هو بس (cr_read_own). فنفس الاستعلام بيخدم الاتنين. */
   const mine = REQS.filter(r => r.requested_by === ME.id);
+  /* الطلبات المعلّقة بتفضل ظاهرة في الجدول (بإطار متقطع ⏳) لحد ما المالك
+     يوافق أو يرفض — قبل كده كانت بتختفي بعد الإرسال فالمشرف يفتكرها اتلغت. */
+  PENDING_SCHED = {};
+  mine.filter(r => r.status==='pending' && r.kind==='schedule')
+      .sort((x,y) => String(x.requested_at).localeCompare(String(y.requested_at)))
+      .forEach(r => ((r.payload && r.payload.rows) || []).forEach(x => {
+        PENDING_SCHED[x.driver_id + '_' + x.date] = x.shift_type === '__delete__' ? { del:true }
+          : { type:x.shift_type, shift:(x.shift_start && x.shift_end) ? (String(x.shift_start).slice(0,5)+'-'+String(x.shift_end).slice(0,5)) : '' };
+      }));
+  if(VIEW === 'sched' && typeof renderSchedTable === 'function') try{ renderSchedTable(); }catch(e){}
   const b = document.getElementById('bReq');
   if(b){
     const n = mine.filter(r => r.status==='pending').length;
@@ -1414,16 +1424,24 @@ function renderSchedTable(keepFocus){
          +   '</span></div>';
 
     days.forEach(d => {
-      const ds = fmtDate(d), e = SCHED[drv.id + '_' + ds], st = e ? getST(e.type) : null;
+      const ds = fmtDate(d), _k = drv.id + '_' + ds;
+      let e = SCHED[_k], pend = false;
+      if(PENDING_SCHED[_k] && schedSig(SCHED[_k]) === schedSig(SCHED_BASE[_k])){
+        pend = true; e = PENDING_SCHED[_k].del ? null : PENDING_SCHED[_k];
+      }
+      const st = e ? getST(e.type) : null;
       const click = schedPaint ? 'paintCell' : 'toggleCell';
-      const style = st ? 'border-color:' + st.color + '66;background:' + st.color + '14;color:' + st.color : '';
+      const style = (st ? 'border-color:' + st.color + '66;background:' + st.color + '14;color:' + st.color : '')
+                  + (pend ? ';border-style:dashed;border-width:2px;opacity:.85' : '');
       html += '<div class="schv2-cell' + (st ? '' : ' gap') + (isPeak(d) ? ' peak' : '') + '" style="' + style + '"'
+           +  (pend ? ' title="⏳ في انتظار موافقة المالك"' : '')
            +  ' onclick="' + click + '(\'' + drv.id + '\',\'' + ds + '\')">';
       if(st){
         const p = e.shift ? e.shift.split('-') : [];
-        html += '<b>' + st.icon + ' ' + st.labelAr + '</b>';
+        html += '<b>' + (pend ? '⏳ ' : '') + st.icon + ' ' + st.labelAr + '</b>';
         if(p.length === 2) html += '<i>' + p[0] + ' → ' + p[1] + '</i>';
-      }else html += '<span class="schv2-gap">+</span>';
+        else if(pend) html += '<i>في انتظار الموافقة</i>';
+      }else html += pend ? '<span class="schv2-gap">⏳ مسح معلّق</span>' : '<span class="schv2-gap">+</span>';
       html += '</div>';
     });
 
@@ -1984,7 +2002,9 @@ async function submitScheduleReq(){
       })
     });
     try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
-    toast('اتبعت للمالك — ' + d.length + ' وردية في انتظار الموافقة');
+    /* الجدول يرجع للمنشور، والطلب يظهر فوقه بإطار ⏳ لحد ما يتوافق عليه */
+    SCHED = JSON.parse(JSON.stringify(SCHED_BASE));
+    toast('اتبعت للمالك — ' + d.length + ' وردية في انتظار الموافقة (هتفضل ظاهرة بعلامة ⏳)');
     await loadRequests();
     updateDiffBar();
   }catch(e){
