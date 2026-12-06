@@ -338,8 +338,8 @@ tr:last-child td{border-bottom:0}
   <!-- الجدول -->
   <section class="view" id="v-sched">
     <div class="note warn">ابنِ الجدول زي ما إنت عايزه بالظبط — الشبكة دي نفس
-      اللي في ARK. ولما تخلّص اضغط <b>«إرسال للموافقة»</b>، فيوصل للمالك
-      بكل وردية اتغيّرت. <b>السائقون ما يشوفوش أي تعديل قبل ما يوافق.</b></div>
+      اللي في ARK. ولما تخلّص اضغط <b>«حفظ ونشر الجدول»</b>، فيتطبق فوراً
+      ويظهر للسائقين. <b>المالك بيوصله إشعار بكل تعديل.</b></div>
 
     <div class="sch-nav">
       <h3><i class="ti ti-calendar-week" style="color:var(--purple)"></i> جدول الدوامات والإجازات</h3>
@@ -360,7 +360,7 @@ tr:last-child td{border-bottom:0}
       <button class="btn g" onclick="schedShowDiff()"><i class="ti ti-eye"></i> شوف التغييرات</button>
       <button class="btn g" onclick="exportSchedExcel()"><i class="ti ti-table-export"></i> Excel</button>
       <button class="btn gold" id="btnSubmitSched" onclick="submitScheduleReq()">
-        <i class="ti ti-send"></i> إرسال للموافقة</button>
+        <i class="ti ti-send"></i> حفظ ونشر الجدول</button>
     </div>
   </section>
 
@@ -1746,7 +1746,7 @@ function exportScheduleImage(){
 
    الفرق الوحيد — وهو الفرق كله: في ARK كل ضغطة بتتكتب في القاعدة
    على طول. هنا مفيش ولا كتابة واحدة. التعديلات بتتجمّع محلياً،
-   وزر «إرسال للموافقة» بيحسب الفرق بين اللي المشرف بناه واللي
+   وزر «حفظ ونشر الجدول» بيحسب الفرق بين اللي المشرف بناه واللي
    منشور فعلاً، ويبعت الفرق ده كطلب. السائق ما يشوفش حرف قبل ما
    المالك يوافق.
 
@@ -1963,16 +1963,14 @@ function schedShowDiff(){
   sheet('التغييرات اللي هتتبعت (' + d.length + ')',
     '<table class="diff-tbl"><thead><tr><th>التاريخ</th><th>السائق</th>'
     + '<th>قبل</th><th>بعد</th></tr></thead><tbody>' + rows + '</tbody></table>',
-    'إرسال للموافقة',
+    'حفظ ونشر الجدول',
     async () => { closeSheet(); await submitScheduleReq(); });
 }
 
 async function submitScheduleReq(){
   const d = schedDiff();
   if(!d.length) return toast('مفيش تعديلات تتبعت', true);
-  const why = prompt('اكتب سبب التعديل — المالك هيقراه قبل ما يوافق:', '');
-  if(why === null) return;
-  if(!why.trim()) return toast('السبب مطلوب', true);
+  const why = 'تعديل مباشر من المشرف';
 
   const btn = document.getElementById('btnSubmitSched');
   if(btn){ btn.disabled = true; btn.innerHTML = '<i class="ti ti-loader"></i> جارٍ الإرسال…'; }
@@ -2003,14 +2001,18 @@ async function submitScheduleReq(){
     });
     try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
     /* الجدول يرجع للمنشور، والطلب يظهر فوقه بإطار ⏳ لحد ما يتوافق عليه */
-    SCHED = JSON.parse(JSON.stringify(SCHED_BASE));
-    toast('اتبعت للمالك — ' + d.length + ' وردية في انتظار الموافقة (هتفضل ظاهرة بعلامة ⏳)');
+    /* الخادم بيطبّق تعديل الجدول فوراً (trigger) — نعيد التحميل من القاعدة */
+    await loadSchedule();
     await loadRequests();
+    const stillPend = (REQS||[]).some(r => r.kind==='schedule' && r.status==='pending');
+    toast(stillPend ? ('اتبعت للمالك — ' + d.length + ' وردية في انتظار الموافقة')
+                    : ('تم حفظ ونشر الجدول — ' + d.length + ' وردية'));
+    if(typeof renderSchedTable === 'function') renderSchedTable();
     updateDiffBar();
   }catch(e){
     toast(e.message || 'تعذّر الإرسال', true);
   }finally{
-    if(btn){ btn.disabled = false; btn.innerHTML = '<i class="ti ti-send"></i> إرسال للموافقة'; }
+    if(btn){ btn.disabled = false; btn.innerHTML = '<i class="ti ti-send"></i> حفظ ونشر الجدول'; }
   }
 }
 
@@ -2268,10 +2270,10 @@ window.__SV_EN = {
 "تم تصدير الجدول": "Schedule exported",
 "تم تصدير الجدول كصورة PNG ✅": "Schedule exported as PNG ✅",
 "ابنِ الجدول زي ما إنت عايزه بالظبط — الشبكة دي نفس اللي في ARK. ولما تخلّص اضغط": "Build the schedule exactly as you want — this is the same grid as in ARK. When you are done press",
-"«إرسال للموافقة»": "«Send for approval»",
-"، فيوصل للمالك بكل وردية اتغيّرت.": ", and every changed shift goes to the owner.",
-"السائقون ما يشوفوش أي تعديل قبل ما يوافق.": "Drivers see nothing until the owner approves.",
-"إرسال للموافقة": "Send for approval",
+"«حفظ ونشر الجدول»": "«Save & publish»",
+"، فيتطبق فوراً ويظهر للسائقين.": ", and it is applied immediately and shown to drivers.",
+"المالك بيوصله إشعار بكل تعديل.": "The owner is notified of every change.",
+"حفظ ونشر الجدول": "Save & publish",
 "شوف التغييرات": "See the changes",
 "تراجع عن الكل": "Discard all",
 "مفيش تعديلات لسه — اللي ظاهر هو المنشور عند السائقين": "No changes yet — what you see is what drivers have",
@@ -2361,6 +2363,7 @@ window.__SV_EN = {
 "ديسمبر": "December",
 "{n} وردية اتغيّرت ولسه ما اتبعتتش — السائقون شايفين القديم": "{n} shifts changed and not sent yet — drivers still see the old ones",
 "اتبعت للمالك — {n} وردية في انتظار الموافقة": "Sent to the owner — {n} shifts awaiting approval",
+"تم حفظ ونشر الجدول — {n} وردية": "Schedule saved & published — {n} shifts",
 "هترجع كل التعديلات ({n} وردية) للمنشور حالياً. متأكد؟": "All {n} changed shifts will go back to what is published. Continue?",
 "تم نسخ {n} مناوبة للأسبوع القادم ✅": "{n} shifts copied to next week ✅",
 "و{n} وردية أخرى…": "and {n} more shifts…",
