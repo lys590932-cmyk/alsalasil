@@ -23544,10 +23544,54 @@ else window.addEventListener('ark-auth-ready', function(){ setTimeout(boot, 300)
 (function(){
 'use strict';
 /* ── 1) الإعداد: سائقو الدفع بالأوردر ───────────────────────────────── */
+/* كل سواقين كيتا بالأوردر من 1 نوفمبر 2026 (قرار علي 6/12/2026) */
 const RADAR_PER_ORDER = [
+  {id:'SA1003', rate:0.400, from:'2026-11-01'},   // PHIROJ HUSEN ANSARI
+  {id:'SA1004', rate:0.400, from:'2026-11-01'},   // RAJ KUMAR BK
+  {id:'SA10044', rate:0.400, from:'2026-11-01'},   // Aric yaw Danso
+  {id:'SA10045', rate:0.400, from:'2026-11-01'},   // MOHAMED ELAMIN DIRAR
+  {id:'SA10046', rate:0.400, from:'2026-11-01'},   // GALAL NASRELDEEN
+  {id:'SA10047', rate:0.400, from:'2026-11-01'},   // GAFER BASHIR MUSA AHMED
+  {id:'SA1005', rate:0.400, from:'2026-11-01'},   // Heshmat Ali
+  {id:'SA10052', rate:0.400, from:'2026-11-01'},   // UGWUMBA IKECHUKWU AGHA
+  {id:'SA10054', rate:0.400, from:'2026-11-01'},   // SULLIVEN OKIKA UDOCHUKWU
+  {id:'SA10055', rate:0.400, from:'2026-11-01'},   // CHARLES OKECHUKWU SUNDAY
+  {id:'SA10056', rate:0.400, from:'2026-11-01'},   // TARIK AZIZ
+  {id:'SA10057', rate:0.400, from:'2026-11-01'},   // AMIR FARAG ADAM
+  {id:'SA10058', rate:0.400, from:'2026-11-01'},   // BAKRIY YOSEF BAKRIY
+  {id:'SA10059', rate:0.400, from:'2026-11-01'},   // MATHIU OUDAH
+  {id:'SA1006', rate:0.400, from:'2026-11-01'},   // Saddam Ansari
+  {id:'SA10060', rate:0.400, from:'2026-11-01'},   // WESDOM CHOKOMA
+  {id:'SA10061', rate:0.400, from:'2026-11-01'},   // Suddik Husin
+  {id:'SA1007', rate:0.400, from:'2026-11-01'},   // Shabir Alam
+  {id:'SA1008', rate:0.400, from:'2026-11-01'},   // Vishnu Arjun Rathod
+  {id:'SA1009', rate:0.400, from:'2026-11-01'},   // Ghulam Sarwar
+  {id:'SA1010', rate:0.400, from:'2026-11-01'},   // Swarup Nath
+  {id:'SA1011', rate:0.400, from:'2026-11-01'},   // SAKAR CHAUDHARY
+  {id:'SA1012', rate:0.400, from:'2026-11-01'},   // peterclever anyanwuocha
+  {id:'SA1013', rate:0.400, from:'2026-11-01'},   // DANIEL AKPAH
+  {id:'SA1014', rate:0.400, from:'2026-11-01'},   // MARK OTENG KONADU
+  {id:'SA1016', rate:0.400, from:'2026-11-01'},   // SANTOSH PRASAD SAH
+  {id:'SA1017', rate:0.400, from:'2026-11-01'},   // RAMIT KUMAR SINGH
+  {id:'SA1018', rate:0.400, from:'2026-11-01'},   // SHUSHIL SAH
+  {id:'SA1019', rate:0.400, from:'2026-11-01'},   // SHYAM SUNDAR PRASAD
+  {id:'SA1020', rate:0.400, from:'2026-11-01'},   // ANAND KUMAR CHAUDARY
+  {id:'SA1022', rate:0.400, from:'2026-11-01'},   // DANISH PARYA
+  {id:'SA1023', rate:0.400, from:'2026-11-01'},   // NISHAN CHAUDHARY
   {id:'SA1024', rate:0.400, from:'2026-11-01'},   // CHANDRA DEV YADAV
-  {id:'SA1016', rate:0.400, from:'2026-11-01'}    // SANTOSH PRASAD SAH
+  {id:'SA1026', rate:0.400, from:'2026-11-01'},   // RAPHAEL SYLVESTER EDET
+  {id:'SA1028', rate:0.400, from:'2026-11-01'},   // Promise Chikelitem
+  {id:'SA1030', rate:0.400, from:'2026-11-01'},   // OKECHUKWU MICHAEL
+  {id:'SA1032', rate:0.400, from:'2026-11-01'},   // Emmanuel chidiebere
+  {id:'SA1033', rate:0.400, from:'2026-11-01'},   // Samson Nwachukwu
+  {id:'SA1034', rate:0.400, from:'2026-11-01'},   // TIMOTHY HUSSAINI AARON
+  {id:'SA1035', rate:0.400, from:'2026-11-01'},   // Bartholomew Kaku Niamh
+  {id:'SA1036', rate:0.400, from:'2026-11-01'}   // sylvester kopu
 ];
+/* كمية الأوردرات من فاتورة كيتا الرسمية — لها الأولوية على الرادار للشهر ده.
+   نوفمبر 2026: فاتورة 2116636721485406274 (9,638 طلب؛ منهم 9,594 لسواقين كيتا في ARK). */
+const KEETA_INVOICE_ORDERS = { '2026-11': {"SA1004":307,"SA1003":51,"SA1005":306,"SA1006":268,"SA1007":352,"SA1008":269,"SA1009":306,"SA1010":229,"SA1011":223,"SA1014":259,"SA1012":290,"SA1013":192,"SA1023":256,"SA1036":234,"SA1032":360,"SA1019":200,"SA1022":250,"SA1020":259,"SA10060":56,"SA1016":213,"SA1018":143,"SA1026":223,"SA10044":392,"SA10059":209,"SA1028":127,"SA1034":147,"SA1017":114,"SA10046":240,"SA10058":284,"SA1024":110,"SA10047":254,"SA1035":352,"SA10052":113,"SA10054":372,"SA10056":347,"SA1033":367,"SA1030":239,"SA10055":184,"SA10057":230,"SA10045":164,"SA10061":103} };
+window.KEETA_INVOICE_ORDERS = KEETA_INVOICE_ORDERS;
 const KEETA = { cache:{}, loading:{} };   // { '2026-11': {rows:[...], byDrv:{SA..:{orders,days,...}}, at} }
 window.KEETA_RADAR = KEETA;
 
@@ -23593,6 +23637,8 @@ async function keetaLoad(m, y, force){
 window.keetaLoad = keetaLoad;
 
 function keetaOrdersFor(driverId, m, y){
+  const inv = KEETA_INVOICE_ORDERS[_p(m,y)];
+  if(inv && Object.prototype.hasOwnProperty.call(inv, driverId)) return inv[driverId];
   const c = KEETA.cache[_p(m,y)];
   if(!c) return null;
   const o = c.byDrv[driverId];
