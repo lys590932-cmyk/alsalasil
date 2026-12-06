@@ -4134,6 +4134,7 @@ function renderServices(){
   '</div>';
 
   // تغيير الزيت
+  h+=cardCheckHTML();
   h+=oilCardHTML();
 
   // حالة الإشعارات
@@ -4232,6 +4233,67 @@ function docAlertsHTML(){
 
 /* ═══════════ Bottom Sheet (نموذج منبثق) ═══════════ */
 var INP='width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--br);background:var(--s2);color:var(--text);font-family:inherit;font-size:14px;font-weight:700;outline:none;box-sizing:border-box';
+
+/* ═══════════ كارت البنزين والمركبة (جرد) ═══════════ */
+var MY_CARDCHK=null;
+function loadMyCardCheck(){
+  if(!DRIVER) return Promise.resolve(null);
+  return sb('card_checks?driver_id=eq.'+encodeURIComponent(DRIVER.id)+'&order=created_at.desc&limit=1')
+    .then(function(r){ MY_CARDCHK=(r&&r[0])||null; return MY_CARDCHK; }).catch(function(){ return null; });
+}
+function cardCheckHTML(){
+  if(!DRIVER) return '';
+  var ar=LANG==='ar', c=MY_CARDCHK, done=!!c;
+  var C=done?'#10b981':'#ef4444';
+  var title = done ? (ar?'تم تصوير الكارت والمركبة ✓':'Card & vehicle photos sent ✓') : (ar?'مطلوب: صوّر كارت البنزين والمركبة':'Required: photo of fuel card & vehicle');
+  var sub = done ? ((ar?'كارت رقم ':'Card ')+(c.card_last4||'—')+' · '+fmtDate(String(c.created_at).slice(0,10))) : (ar?'صورة الكارت + صورة العربية/السيكل باللوحة':'Card photo + car/bike photo showing the plate');
+  return '<button onclick="openCardCheck()" style="width:100%;background:var(--s2);border:1px solid '+C+';border-radius:15px;padding:13px 14px;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:12px;margin:4px 0 11px;color:var(--text)">'+
+    '<span style="font-size:25px">💳</span>'+
+    '<div style="flex:1;text-align:'+(ar?'right':'left')+'"><div style="font-size:13.5px;font-weight:900;color:'+C+'">'+title+'</div>'+
+    '<div style="font-size:11px;color:var(--muted2);margin-top:3px">'+sub+'</div></div>'+
+    '<span style="font-size:11px;font-weight:800;color:'+C+'">'+(done?(ar?'تحديث':'Update'):(ar?'صوّر الآن':'Take photos'))+'</span></button>';
+}
+function ccSlot(key, icon){
+  return '<label style="display:block;cursor:pointer"><input type="file" accept="image/*" capture="environment" style="display:none" onchange="pickPhoto(\''+key+'\',this)">'+
+    '<div id="prev_'+key+'" style="height:130px;border-radius:11px;border:2px dashed var(--br);display:flex;align-items:center;justify-content:center;background:var(--s2);overflow:hidden">'+
+    '<i class="ti '+icon+'" style="font-size:30px;color:var(--muted2)"></i></div></label>';
+}
+function openCardCheck(){
+  var ar=LANG==='ar';
+  _pendingPhotos.ccard=null; _pendingPhotos.cveh=null;
+  var body='<div style="padding:2px">'+
+    '<div style="font-size:11.5px;color:var(--muted2);padding:9px 11px;background:var(--s2);border-radius:9px;margin-bottom:12px">ℹ️ '+
+    (ar?'صوّر كارت البنزين اللي معاك (الرقم واضح)، وصوّر العربية أو السيكل من ورا بحيث اللوحة تبان. لو مفيش معاك كارت اختار «مفيش كارت».':'Take a clear photo of the fuel card you hold (number visible), and a photo of your car or bike from the back showing the plate. If you have no card choose "No card".')+'</div>'+
+    fRow(ar?'💳 معاك كارت بنزين؟ *':'💳 Do you hold a fuel card? *','<select id="cc-has" style="'+INP+'"><option value="1">'+(ar?'أيوه معايا كارت':'Yes, I have a card')+'</option><option value="0">'+(ar?'مفيش كارت':'No card')+'</option></select>')+
+    fRow(ar?'🔢 آخر 4 أرقام في الكارت *':'🔢 Last 4 digits of the card *','<input id="cc-no" type="number" inputmode="numeric" placeholder="'+(ar?'مثال: 5011':'e.g. 5011')+'" style="'+INP+'">')+
+    fRow(ar?'📷 صورة الكارت *':'📷 Card photo *', ccSlot('ccard','ti-credit-card'))+
+    fRow(ar?'🚗 صورة العربية / السيكل باللوحة *':'🚗 Car / bike photo with plate *', ccSlot('cveh','ti-car'))+
+    fRow(ar?'🔖 رقم اللوحة':'🔖 Plate number','<input id="cc-plate" type="text" value="'+String(DRIVER.car||'').replace(/"/g,'')+'" style="'+INP+'">')+
+  '</div>';
+  openSheet(ar?'💳 كارت البنزين والمركبة':'💳 Fuel card & vehicle', body, submitCardCheck);
+}
+function submitCardCheck(){
+  var ar=LANG==='ar', has=val('cc-has')==='1', no=val('cc-no').replace(/\D/g,'');
+  if(has && no.length!==4){ toast(ar?'اكتب آخر 4 أرقام في الكارت':'Enter the last 4 digits','err'); return; }
+  if(has && !_pendingPhotos.ccard){ toast(ar?'صوّر الكارت':'Card photo required','err'); return; }
+  if(!_pendingPhotos.cveh){ toast(ar?'صوّر العربية / السيكل':'Vehicle photo required','err'); return; }
+  sheetBusy(true);
+  Promise.all([has?uploadImage(_pendingPhotos.ccard,'cards/card'):Promise.resolve(null), uploadImage(_pendingPhotos.cveh,'cards/vehicle'), getPos()]).then(function(res){
+    return sb('card_checks', {method:'POST', headers:{'Prefer':'return=minimal'},
+      body:JSON.stringify({
+        driver_id:DRIVER.id, driver_name:DRIVER.name, partner:DRIVER.partner||null,
+        has_card:has, card_last4:has?no:null, card_url:res[0], vehicle_url:res[1],
+        car_plate:val('cc-plate')||DRIVER.car||null, registered_card:DRIVER.petrol||null,
+        latitude:res[2].lat, longitude:res[2].lng
+      })});
+  }).then(function(){
+    _pendingPhotos.ccard=null; _pendingPhotos.cveh=null; closeSheet();
+    toast(ar?'تم الإرسال ✅ شكراً':'Sent ✅ Thank you','ok');
+    return loadMyCardCheck();
+  }).then(function(){ renderCurrentTab(); })
+  .catch(function(e){ sheetBusy(false); toast('خطأ: '+e.message,'err'); });
+}
+
 function fRow(label,inputHTML){
   return '<div style="margin-bottom:13px"><label style="display:block;font-size:12px;font-weight:800;margin-bottom:6px;color:var(--muted2)">'+label+'</label>'+inputHTML+'</div>';
 }
@@ -4265,7 +4327,7 @@ function sheetBusy(on){
 
 /* ═══════════ التحميل والتحديث ═══════════ */
 function refreshServices(){
-  return Promise.all([loadMyRequests(), loadMyFuel(), loadMyMaint(), loadMyAccidents(), loadMyOil()])
+  return Promise.all([loadMyRequests(), loadMyFuel(), loadMyMaint(), loadMyAccidents(), loadMyOil(), loadMyCardCheck()])
     .then(function(){ renderCurrentTab(); updateServicesBadge(); });
 }
 function updateServicesBadge(){
@@ -4278,7 +4340,7 @@ function updateServicesBadge(){
 function loadControlData(){
   if(!DRIVER) return Promise.resolve();
   return Promise.all([
-    loadTodayPhoto(), loadMyViolations(), loadMyRequests(), loadMyFuel(), loadMyMaint(), loadMyOil()
+    loadTodayPhoto(), loadMyViolations(), loadMyRequests(), loadMyFuel(), loadMyMaint(), loadMyOil(), loadMyCardCheck()
   ]).then(function(){
     updateServicesBadge();
     renderCurrentTab();
