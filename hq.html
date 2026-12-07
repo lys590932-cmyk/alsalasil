@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مقر السلاسل — Al-Salasil HQ</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1622;--s1:#13212f;--s2:#1a2c3d;--br:#24394d;--tx:#e8eef4;--mu:#8ba1b5;--ok:#22c55e;--wa:#f59e0b;--er:#ef4444;--ac:#3b82f6;--gold:#d4a017}
+*{box-sizing:border-box}
+body{margin:0;font-family:Cairo,system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-bottom:1px solid var(--br);background:var(--s1);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .hq{background:var(--ac);color:#fff;font-weight:900;border-radius:9px;padding:4px 9px;font-size:13px}
+.brand b{font-size:18px}
+.brand small{display:block;color:var(--mu);font-size:11.5px}
+.kpis{display:flex;gap:8px;flex-wrap:wrap}
+.kpi{background:var(--s2);border:1px solid var(--br);border-radius:11px;padding:6px 12px;font-size:12px;color:var(--mu);white-space:nowrap}
+.kpi b{color:var(--tx);font-size:15px;margin-inline-start:4px}
+.wrap{display:grid;grid-template-columns:1fr 340px;gap:0;min-height:calc(100vh - 66px)}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#16283a 0%,#0b1622 70%)}
+svg{width:100%;height:auto;display:block;max-height:calc(100vh - 66px)}
+.side{background:var(--s1);border-inline-start:1px solid var(--br);padding:16px;overflow:auto}
+.side h3{margin:0 0 4px;font-size:16px}
+.side .sub{color:var(--mu);font-size:12px;margin-bottom:14px}
+.card{background:var(--s2);border:1px solid var(--br);border-radius:13px;padding:13px;margin-bottom:10px;cursor:pointer;transition:border-color .15s}
+.card:hover,.card.sel{border-color:var(--ac)}
+.card .t{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.card .r{color:var(--mu);font-size:11.5px;margin-top:2px}
+.card .m{font-size:13px;margin-top:8px;line-height:1.6}
+.card .fix{margin-top:8px;font-size:12px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);color:#fca5a5;border-radius:9px;padding:7px 9px}
+.card .when{margin-top:6px;font-size:11px;color:var(--mu)}
+.feed{margin-top:16px}
+.feed h4{margin:0 0 8px;font-size:13px;color:var(--mu)}
+.feed div{font-size:12px;padding:6px 0;border-bottom:1px dashed var(--br);display:flex;justify-content:space-between;gap:8px}
+.feed span{color:var(--mu);white-space:nowrap}
+.legend{position:absolute;bottom:12px;inset-inline-start:12px;display:flex;gap:12px;font-size:11.5px;color:var(--mu);background:rgba(19,33,47,.85);padding:6px 11px;border-radius:10px;border:1px solid var(--br)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:5px;vertical-align:middle}
+.upd{position:absolute;top:12px;inset-inline-start:12px;font-size:11.5px;color:var(--mu);background:rgba(19,33,47,.85);padding:6px 11px;border-radius:10px;border:1px solid var(--br);cursor:pointer}
+.agent{cursor:pointer}
+.agent:hover .tag rect{stroke:#fff}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.blink{animation:pulse 1.4s infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.typing{animation:bob 1.1s infinite}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="hq">HQ</span><div><b>مقر السلاسل</b><small id="today">—</small></div></div>
+  <div class="kpis" id="kpis"><div class="kpi">جاري التحميل…</div></div>
+</header>
+<div class="wrap">
+  <div class="stage">
+    <div class="upd" id="upd" title="تحديث">⟳ تحديث</div>
+    <svg id="office" viewBox="-560 -120 1120 720" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="legend"><span><i style="background:var(--ok)"></i>شغال</span><span><i style="background:var(--wa)"></i>متأخر</span><span><i style="background:var(--er)"></i>واقف — محتاج تدخّل</span><span><i style="background:var(--ac)"></i>خلّص مهمته</span></div>
+  </div>
+  <aside class="side">
+    <h3>فريق الـ AI</h3>
+    <div class="sub">كل موظف هنا مهمة بتشتغل لوحدها كل يوم. الحالة محسوبة من آخر بيانات وصلت فعلاً.</div>
+    <div id="cards"></div>
+    <div class="feed"><h4>آخر نشاط</h4><div id="feed"></div></div>
+  </aside>
+</div>
+<script>
+const SUPA_URL='https://pqpowedqewjgkrzvmgyv.supabase.co', SUPA_KEY='sb_publishable_EX532ME5SLrt26Gp3YkRXQ_rt9-oaRT';
+const H={apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY};
+const q=p=>fetch(SUPA_URL+'/rest/v1/'+p,{headers:H}).then(r=>r.ok?r.json():Promise.reject(new Error(r.status+' '+p)));
+const C={ok:'#22c55e',warn:'#f59e0b',err:'#ef4444',done:'#3b82f6',load:'#64748b'};
+const kwNow=()=>new Date(Date.now()+3*3600000);
+const kwDay=n=>new Date(Date.now()+3*3600000-n*86400000).toISOString().slice(0,10);
+const ago=t=>{if(!t)return '—';const m=(Date.now()-new Date(t))/60000;if(m<60)return 'من '+Math.max(1,Math.round(m))+' دقيقة';const h=m/60;if(h<24)return 'من '+Math.round(h)+' ساعة';const d=Math.floor(h/24);return d===1?'من يوم':d===2?'من يومين':'من '+d+' أيام';};
+const daysOld=t=>t?(Date.now()-new Date(t))/86400000:99;
+const fmt=(n,d=0)=>Number(n||0).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const arDate=s=>{const d=new Date(s+'T12:00:00');return d.toLocaleDateString('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'});};
+
+/* الموظفين — مكان كل واحد على أرضية المكتب (شبكة 12×10) */
+const AGENTS=[
+ {k:'watch', name:'مشرف كيتا', role:'يتابع السواقين لحظة بلحظة: الراكن والأوفلاين والإنتاجية', when:'شغال طول الوقت — لقطة كل 3 دقايق', x:7.2,y:3.4, shirt:'#eab308', fix:'المتابعة اللحظية واقفة — لازم تاب بوابة كيتا يفضل مفتوح في متصفح Claude والكمبيوتر صاحي.'},
+ {k:'keeta', name:'محلل كيتا',     role:'يسحب أداء السواقين ويحدّث الرادار', when:'كل يوم 1:11 م', x:1.6,y:2.6, shirt:'#0ea5e9', fix:'جلسة كيتا انتهت — اعمل دخول على courier.mykeeta.com في متصفح Claude.'},
+ {k:'shift', name:'مسؤول الشيفتات', role:'ينبّه اللي مش حاجز شيفت بكرة على فلاي', when:'كل يوم 1:37 م', x:4.8,y:2.6, shirt:'#8b5cf6', fix:'جلسة كيتا انتهت أو التشغيل اتلغى — اعمل دخول على courier.mykeeta.com.'},
+ {k:'fuel',  name:'مسؤول البنزين',  role:'يسحب حركات كروت ألفا', when:'كل يوم 1:06 م', x:1.6,y:5.4, shirt:'#f59e0b', fix:'جلسة ألفا انتهت — اعمل دخول على بوابة ألفا (CPortal) في متصفح Claude.'},
+ {k:'fines', name:'مسؤول المخالفات', role:'يسحب مخالفات الداخلية ويحمّلها على السواق', when:'كل يوم 1:21 م', x:4.8,y:5.4, shirt:'#ef4444', fix:'موقع الداخلية ما ردّش أو التشغيل اتلغى — جرّب تشغيله تاني.'},
+ {k:'fleet', name:'مسؤول الأسطول',  role:'يسحب عدادات التتبع ويحسب تغيير الزيت', when:'كل يوم 1:01 م', x:1.6,y:8.2, shirt:'#10b981', fix:'جلسة ES Track انتهت — اعمل دخول على estrack.app في متصفح Claude.'},
+ {k:'report',name:'كاتب التقارير',  role:'ينشر تقرير الرادار اليومي للإدارة', when:'كل يوم الصبح', x:4.8,y:8.2, shirt:'#14b8a6', fix:'التقرير بيعتمد على محلل كيتا — صلّح بياناته الأول.'},
+ {k:'tickets',name:'متابع التيكتات', role:'يتابع تيكتات كيتا لحد ما تتقفل', when:'كل ساعتين لما يكون فيه تيكت مفتوح', x:9.0,y:7.4, shirt:'#64748b', fix:''},
+];
+const ST={}; AGENTS.forEach(a=>ST[a.k]={s:'load',msg:'جاري التحميل…',at:null});
+
+/* ───── رسم المكتب الأيزومتري ───── */
+const TW=88, TH=44, ZH=1;
+const P=(x,y,z=0)=>[(x-y)*TW/2,(x+y)*TH/2 - z];
+const pts=a=>a.map(p=>p.join(',')).join(' ');
+const svg=document.getElementById('office');
+function el(tag,attrs,parent){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)e.setAttribute(k,attrs[k]);(parent||svg).appendChild(e);return e;}
+function box(g,x,y,w,d,h,z,top,left,right){
+  const t=[P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)];
+  el('polygon',{points:pts([P(x,y+d,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x,y+d,z+h)]),fill:left},g);
+  el('polygon',{points:pts([P(x+w,y,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x+w,y,z+h)]),fill:right},g);
+  el('polygon',{points:pts(t),fill:top},g);
+}
+function plant(g,x,y){box(g,x,y,.5,.5,22,0,'#c8913a','#9c6b23','#b37d2d');const c=P(x+.25,y+.25,48);el('circle',{cx:c[0],cy:c[1],r:20,fill:'#22a35a'},g);el('circle',{cx:c[0]-8,cy:c[1]-10,r:13,fill:'#2fc06c'},g);}
+function shelf(g,x,y){box(g,x,y,1.4,.35,90,0,'#e9edf2','#c5ccd6','#d7dde5');const cols=['#f87171','#60a5fa','#fbbf24','#34d399','#a78bfa','#f472b6'];for(let r=0;r<3;r++)for(let i=0;i<6;i++){const a=P(x+.1+i*.2,y+.35,14+r*26);el('rect',{x:a[0]-4,y:a[1]-20,width:8,height:20,fill:cols[(i+r)%6],opacity:.9},g);}}
+
+function drawOffice(){
+  svg.innerHTML='';
+  TAGS=document.createElementNS('http://www.w3.org/2000/svg','g');
+  const W=12,D=10;
+  const g=el('g',{});
+  // الأرضية
+  el('polygon',{points:pts([P(0,0),P(W,0),P(W,D),P(0,D)]),fill:'#2a3d57'},g);
+  for(let i=0;i<=W;i++)el('line',{x1:P(i,0)[0],y1:P(i,0)[1],x2:P(i,D)[0],y2:P(i,D)[1],stroke:'#334a68','stroke-width':1},g);
+  for(let j=0;j<=D;j++)el('line',{x1:P(0,j)[0],y1:P(0,j)[1],x2:P(W,j)[0],y2:P(W,j)[1],stroke:'#334a68','stroke-width':1},g);
+  // الحيطان
+  el('polygon',{points:pts([P(0,0),P(W,0),P(W,0,120),P(0,0,120)]),fill:'#3b4f6b'},g);
+  el('polygon',{points:pts([P(0,0),P(0,D),P(0,D,120),P(0,0,120)]),fill:'#30435d'},g);
+  // لوحة الشركة
+  const s1=P(6.2,0,104),s2=P(9.8,0,104),s3=P(9.8,0,62),s4=P(6.2,0,62);
+  el('polygon',{points:pts([s1,s2,s3,s4]),fill:'#0f1d2c',stroke:'#3b82f6','stroke-width':2},g);
+  const sc=P(8,0,78);const tt=el('text',{x:sc[0],y:sc[1],'text-anchor':'middle',fill:'#93c5fd','font-size':15,'font-weight':900},g);tt.textContent='AL-SALASIL';
+  shelf(g,1.0,0.05); shelf(g,3.6,0.05);
+  plant(g,0.2,0.3); plant(g,11.2,0.3); plant(g,0.2,9.2);
+  // مكتب المدير (علي)
+  const mg=el('g',{},g);
+  box(mg,8.6,1.4,2.2,1.0,36,0,'#f4f6f9','#cfd6df','#e0e5eb');
+  box(mg,9.1,1.55,.9,.12,26,36,'#1e293b','#0f172a','#111827');
+  const ml=P(9.7,1.9,95);
+  tag(mg,ml[0],ml[1],'مكتب المدير — علي','#d4a017');
+  // غرفة الاجتماعات (زجاج)
+  const rg=el('g',{},g);
+  el('polygon',{points:pts([P(8,5),P(11.8,5),P(11.8,9.8),P(8,9.8)]),fill:'#22385a'},rg);
+  el('polygon',{points:pts([P(8,5),P(11.8,5),P(11.8,5,80),P(8,5,80)]),fill:'rgba(147,197,253,.10)',stroke:'rgba(147,197,253,.45)'},rg);
+  el('polygon',{points:pts([P(8,5),P(8,9.8),P(8,9.8,80),P(8,5,80)]),fill:'rgba(147,197,253,.08)',stroke:'rgba(147,197,253,.45)'},rg);
+  const rl=P(10,5,100); tag(rg,rl[0],rl[1],'غرفة الاجتماعات','#64748b');
+  // المكاتب بالترتيب عشان التداخل يطلع صح
+  const order=AGENTS.slice().sort((a,b)=>(a.x+a.y)-(b.x+b.y));
+  order.forEach(a=>desk(g,a));
+  svg.appendChild(TAGS);
+}
+function tag(g,x,y,text,color,sub){
+  const t=el('g',{class:'tag'},TAGS||g);
+  const w=Math.max(text.length*8.2,(sub||'').length*6.6)+34, h=sub?40:26;
+  el('rect',{x:x-w/2,y:y-h,width:w,height:h,rx:9,fill:'#0f1d2c',stroke:'#2d4660','stroke-width':1.5,opacity:.96},t);
+  el('circle',{cx:x+w/2-13,cy:y-h+13,r:5,fill:color},t);
+  const a=el('text',{x:x-6,y:y-h+18,'text-anchor':'middle',direction:'rtl',fill:'#e8eef4','font-size':13,'font-weight':800},t);a.textContent=text;
+  if(sub){const b=el('text',{x:x-6,y:y-h+33,'text-anchor':'middle',direction:'rtl',fill:'#8ba1b5','font-size':11},t);b.textContent=sub;}
+  return t;
+}
+let TAGS=null;
+function desk(g,a){
+  const st=ST[a.k], col=C[st.s];
+  const ag=el('g',{class:'agent'},g); ag.onclick=()=>select(a.k);
+  // حلقة الحالة على الأرض
+  const c=P(a.x+.9,a.y+.9); el('ellipse',{cx:c[0],cy:c[1],rx:78,ry:39,fill:'none',stroke:col,'stroke-width':2,opacity:.55,class:st.s==='err'?'blink':''},ag);
+  // المكتب
+  box(ag,a.x,a.y,1.8,1.0,34,0,'#f4f6f9','#cfd6df','#e0e5eb');
+  // الشاشة: لونها حسب الحالة
+  box(ag,a.x+.45,a.y+.15,.9,.1,26,34,'#1e293b','#0f172a','#111827');
+  const sc=[P(a.x+.47,a.y+.25,38),P(a.x+1.33,a.y+.25,38),P(a.x+1.33,a.y+.25,58),P(a.x+.47,a.y+.25,58)];
+  el('polygon',{points:pts(sc),fill:col,opacity:.85,class:st.s==='err'?'blink':''},ag);
+  // الكيبورد
+  box(ag,a.x+.6,a.y+.6,.6,.22,2,34,'#cbd5e1','#94a3b8','#a8b4c4');
+  // الكرسي + الموظف (قدّام المكتب، ضهره لنا)
+  box(ag,a.x+.65,a.y+1.35,.55,.5,18,0,'#3b5b8f','#2c4670','#345285');
+  const body=P(a.x+.92,a.y+1.55,44), head=P(a.x+.92,a.y+1.55,66);
+  const pg=el('g',{class:st.s==='ok'?'typing':''},ag);
+  el('ellipse',{cx:body[0],cy:body[1],rx:13,ry:17,fill:a.shirt},pg);
+  el('circle',{cx:head[0],cy:head[1],r:10,fill:'#f1c27d'},pg);
+  el('path',{d:`M${head[0]-10},${head[1]-2} a10,10 0 0 1 20,0 z`,fill:'#2b1d14'},pg);
+  // البادج
+  const l=P(a.x+.9,a.y+.5,112);
+  const tg=tag(ag,l[0],l[1],a.name,col,st.short||''); tg.style.cursor='pointer'; tg.onclick=()=>select(a.k);
+}
+
+/* ───── البيانات ───── */
+async function load(){
+  document.getElementById('today').textContent=arDate(kwDay(0))+' · آخر تحديث '+kwNow().toISOString().slice(11,16);
+  const y=kwDay(1);
+  const [kd,kdy,sh,alfa,alfaY,fines,finesOpen,odo,radar,cards,live,alerts]=await Promise.all([
+    q('keeta_daily?select=day,synced_at&order=day.desc,synced_at.desc&limit=1').catch(()=>[]),
+    q('keeta_daily?select=delivered&day=eq.'+y).catch(()=>[]),
+    q("radar_store?select=path,updated_at&path=like.shifts/*&order=path.desc&limit=1").catch(()=>[]),
+    q('alfa_fuel_trx?select=synced_at,trx_at&order=synced_at.desc&limit=1').catch(()=>[]),
+    q("alfa_fuel_trx?select=amount&trx_type=eq.Purchase&trx_at=gte."+kwDay(1)+"T00:00:00&trx_at=lt."+kwDay(0)+"T00:00:00").catch(()=>[]),
+    q('traffic_fines?select=last_seen&order=last_seen.desc&limit=1').catch(()=>[]),
+    q('traffic_fines?select=amount&gone_at=is.null').catch(()=>[]),
+    q('vehicle_odometer?select=synced_at,day&order=synced_at.desc&limit=1').catch(()=>[]),
+    q("messages?select=title,created_at&from_id=eq.RADAR&order=created_at.desc&limit=1").catch(()=>[]),
+    q('card_checks?select=driver_id').catch(()=>[]),
+    q('keeta_live?select=snap_at,status,finished,booked_now,delivering&order=snap_at.desc&limit=80').catch(()=>[]),
+    q('keeta_watch_alerts?select=kind,sent_at&sent_at=gte.'+kwDay(0)+'T00:00:00%2B03:00').catch(()=>[]),
+  ]);
+  const feed=[];
+  const set=(k,s,msg,at,short)=>{ST[k]={s,msg,at,short};if(at)feed.push([at,AGENTS.find(a=>a.k===k).name,msg]);};
+  const lev=(t,okDays=1.1,warnDays=2.1)=>{const d=daysOld(t);return d<=okDays?'ok':d<=warnDays?'warn':'err';};
+
+  // مشرف كيتا (لحظي)
+  if(live.length){const last=live[0].snap_at; const cur=live.filter(r=>r.snap_at===last);
+    const on=cur.filter(r=>[10,20,30].includes(r.status)).length, dl=cur.filter(r=>r.status===30||r.delivering>0).length, fin=cur.reduce((t,r)=>t+(r.finished||0),0);
+    const offS=cur.filter(r=>[40,60].includes(r.status)&&r.booked_now).length;
+    const pk=alerts.filter(a=>a.kind==='park').length, of=alerts.filter(a=>a.kind==='offline').length;
+    const m=(Date.now()-new Date(last))/60000; const s=m<=10?'ok':m<=60?'warn':'err';
+    set('watch',s,`أونلاين ${on} (بيوصّل ${dl}) · ${fmt(fin)} طلب النهارده · أوفلاين وعنده شيفت ${offS}<br>النهارده نبّه: ${pk} راكن · ${of} أوفلاين`, last, s==='ok'?`${on} أونلاين · ${fmt(fin)} طلب`:'المتابعة واقفة');
+  } else set('watch','err','لسه ما بدأش — مستني أول لقطة من بوابة كيتا',null,'لسه ما بدأش');
+  // محلل كيتا
+  const yOrders=kdy.reduce((s,r)=>s+(r.delivered||0),0), yDrivers=kdy.filter(r=>r.delivered>=4).length;
+  if(kd[0]){const s=kd[0].day>=y?'ok':kd[0].day>=kwDay(2)?'warn':'err';
+    set('keeta',s, s==='ok'?`سحب أمس: ${fmt(yOrders)} طلب من ${yDrivers} سواق`:`آخر يوم اتسحب ${kd[0].day} — بيانات أمس لسه ما وصلتش`, kd[0].synced_at, s==='ok'?`${fmt(yOrders)} طلب أمس`:'متأخر');}
+  // الشيفتات
+  if(sh[0]){const s=lev(sh[0].updated_at); set('shift',s, s==='ok'?'سحب جدول الشيفتات وبعت التنبيهات':'آخر سحب للشيفتات '+ago(sh[0].updated_at), sh[0].updated_at, s==='ok'?'التنبيهات اتبعتت':ago(sh[0].updated_at));}
+  // البنزين
+  if(alfa[0]){const s=lev(alfa[0].synced_at); const kd_=alfaY.reduce((t,r)=>t+(+r.amount||0),0);
+    set('fuel',s, s==='ok'?`بنزين أمس: ${fmt(kd_,3)} د.ك`:'آخر حركة اتسحبت '+alfa[0].trx_at.slice(0,10)+' — البيانات واقفة', alfa[0].synced_at, s==='ok'?fmt(kd_,1)+' د.ك أمس':'واقف '+ago(alfa[0].synced_at));}
+  // المخالفات
+  const openSum=finesOpen.reduce((t,r)=>t+(+r.amount||0),0);
+  if(fines[0]){const s=lev(fines[0].last_seen); set('fines',s, `${finesOpen.length} مخالفة مفتوحة بـ ${fmt(openSum,0)} د.ك`+(s==='ok'?'':' — آخر سحب '+ago(fines[0].last_seen)), fines[0].last_seen, s==='ok'?`${finesOpen.length} مفتوحة`:ago(fines[0].last_seen));}
+  // الأسطول
+  if(odo[0]){const s=lev(odo[0].synced_at); set('fleet',s, s==='ok'?'عدادات العربيات اتحدّثت ليوم '+odo[0].day:'آخر عدادات اتسحبت ليوم '+odo[0].day+' — تنبيهات الزيت مش محدّثة', odo[0].synced_at, s==='ok'?'العدادات محدّثة':ago(odo[0].synced_at));}
+  // التقارير
+  if(radar[0]){const s=lev(radar[0].created_at); set('report',s, (radar[0].title||'').replace(/^📊\s*/,''), radar[0].created_at, s==='ok'?'التقرير اتنشر':ago(radar[0].created_at));}
+  // التيكتات
+  set('tickets','done','التيكتين 343671701 و343683780 اتقفلوا 6 ديسمبر — كيتا: مفيش مشكلة في التوزيع، السبب ركنة السواقين','2026-12-06T20:30:00Z','خلّص — مفيش تيكت مفتوح');
+
+  // الأرقام الكبيرة
+  const cc=new Set(cards.map(r=>r.driver_id)).size;
+  document.getElementById('kpis').innerHTML=
+    (ST.watch.s==='ok'?`<div class="kpi">أونلاين دلوقتي<b>${ST.watch.short.split(' ')[0]}</b></div>`:'')+`<div class="kpi">طلبات أمس<b>${fmt(yOrders)}</b></div>`+
+    `<div class="kpi">سواقين اشتغلوا<b>${yDrivers}</b></div>`+
+    `<div class="kpi">مخالفات مفتوحة<b>${fmt(openSum,0)} د.ك</b></div>`+
+    `<div class="kpi">صوّروا الكارت<b>${cc}</b></div>`+
+    `<div class="kpi">موظفين AI<b>${AGENTS.length}</b></div>`;
+
+  feed.sort((a,b)=>new Date(b[0])-new Date(a[0]));
+  document.getElementById('feed').innerHTML=feed.slice(0,8).map(f=>`<div><b>${f[1]}</b><span>${ago(f[0])}</span></div>`).join('');
+  render();
+}
+let SEL=null;
+function select(k){SEL=k;render();const c=document.getElementById('card-'+k);if(c)c.scrollIntoView({behavior:'smooth',block:'nearest'});}
+function render(){
+  drawOffice();
+  const rank={err:0,warn:1,ok:2,done:3,load:4};
+  document.getElementById('cards').innerHTML=AGENTS.slice().sort((a,b)=>rank[ST[a.k].s]-rank[ST[b.k].s]).map(a=>{const s=ST[a.k];
+    return `<div class="card${SEL===a.k?' sel':''}" id="card-${a.k}" onclick="select('${a.k}')">
+      <div class="t"><span class="dot" style="background:${C[s.s]}"></span>${a.name}</div>
+      <div class="r">${a.role}</div>
+      <div class="m">${s.msg}</div>
+      ${s.s==='err'&&a.fix?`<div class="fix">⚠️ ${a.fix}</div>`:''}
+      <div class="when">${a.when} · آخر شغل ${ago(s.at)}</div></div>`;}).join('');
+}
+document.getElementById('upd').onclick=()=>load();
+render(); load(); setInterval(load,3*60*1000);
+</script>
+</body>
+</html>
