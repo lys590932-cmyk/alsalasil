@@ -19,8 +19,17 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .kpi b{color:var(--tx);font-size:15px;margin-inline-start:4px}
 .wrap{display:grid;grid-template-columns:1fr 340px;gap:0;min-height:calc(100vh - 66px)}
 @media(max-width:900px){.wrap{grid-template-columns:1fr}}
-.stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#16283a 0%,#0b1622 70%)}
-svg{width:100%;height:auto;display:block;max-height:calc(100vh - 66px)}
+.stage{position:relative;overflow:hidden;background:#0b1622;height:calc(100vh - 66px);min-height:420px}
+@media(max-width:900px){.stage{height:62vh}.hint{display:none}}
+.stage canvas{display:block}
+.labels{position:absolute;inset:0;direction:ltr}.labels>div{left:0;top:0}
+.tag3d{background:rgba(15,29,44,.92);border:1.5px solid #2d4660;border-radius:10px;padding:5px 10px 5px 9px;color:#e8eef4;font:800 12.5px Cairo,sans-serif;text-align:center;cursor:pointer;white-space:nowrap;direction:rtl;box-shadow:0 4px 14px rgba(0,0,0,.35);user-select:none}
+.tag3d i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:6px;vertical-align:middle}
+.tag3d small{display:block;font-size:10.5px;font-weight:600;color:#8ba1b5}
+.tag3d.sel{border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,.45)}
+.tag3d.err{border-color:rgba(239,68,68,.7)}
+.tag3d.mgr{cursor:default;opacity:.85}
+.hint{position:absolute;bottom:12px;inset-inline-end:12px;font-size:11px;color:var(--mu);background:rgba(19,33,47,.85);padding:5px 10px;border-radius:9px;border:1px solid var(--br);pointer-events:none}
 .side{background:var(--s1);border-inline-start:1px solid var(--br);padding:16px;overflow:auto}
 .side h3{margin:0 0 4px;font-size:16px}
 .side .sub{color:var(--mu);font-size:12px;margin-bottom:14px}
@@ -36,9 +45,9 @@ svg{width:100%;height:auto;display:block;max-height:calc(100vh - 66px)}
 .feed h4{margin:0 0 8px;font-size:13px;color:var(--mu)}
 .feed div{font-size:12px;padding:6px 0;border-bottom:1px dashed var(--br);display:flex;justify-content:space-between;gap:8px}
 .feed span{color:var(--mu);white-space:nowrap}
-.legend{position:absolute;bottom:12px;inset-inline-start:12px;display:flex;gap:12px;font-size:11.5px;color:var(--mu);background:rgba(19,33,47,.85);padding:6px 11px;border-radius:10px;border:1px solid var(--br)}
+.legend{position:absolute;z-index:5;bottom:12px;inset-inline-start:12px;display:flex;gap:12px;font-size:11.5px;color:var(--mu);background:rgba(19,33,47,.85);padding:6px 11px;border-radius:10px;border:1px solid var(--br)}
 .legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:5px;vertical-align:middle}
-.upd{position:absolute;top:12px;inset-inline-start:12px;font-size:11.5px;color:var(--mu);background:rgba(19,33,47,.85);padding:6px 11px;border-radius:10px;border:1px solid var(--br);cursor:pointer}
+.upd{position:absolute;z-index:5;top:12px;inset-inline-start:12px;font-size:11.5px;color:var(--mu);background:rgba(19,33,47,.85);padding:6px 11px;border-radius:10px;border:1px solid var(--br);cursor:pointer}
 .agent{cursor:pointer}
 .agent:hover .tag rect{stroke:#fff}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
@@ -53,9 +62,9 @@ svg{width:100%;height:auto;display:block;max-height:calc(100vh - 66px)}
   <div class="kpis" id="kpis"><div class="kpi">جاري التحميل…</div></div>
 </header>
 <div class="wrap">
-  <div class="stage">
+  <div class="stage" id="stage">
     <div class="upd" id="upd" title="تحديث">⟳ تحديث</div>
-    <svg id="office" viewBox="-560 -120 1120 720" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="hint">اسحب عشان تلف · قرّب وبعّد بعجلة الماوس · دوس على أي موظف</div>
     <div class="legend"><span><i style="background:var(--ok)"></i>شغال</span><span><i style="background:var(--wa)"></i>متأخر</span><span><i style="background:var(--er)"></i>واقف — محتاج تدخّل</span><span><i style="background:var(--ac)"></i>خلّص مهمته</span></div>
   </div>
   <aside class="side">
@@ -90,91 +99,7 @@ const AGENTS=[
 ];
 const ST={}; AGENTS.forEach(a=>ST[a.k]={s:'load',msg:'جاري التحميل…',at:null});
 
-/* ───── رسم المكتب الأيزومتري ───── */
-const TW=88, TH=44, ZH=1;
-const P=(x,y,z=0)=>[(x-y)*TW/2,(x+y)*TH/2 - z];
-const pts=a=>a.map(p=>p.join(',')).join(' ');
-const svg=document.getElementById('office');
-function el(tag,attrs,parent){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)e.setAttribute(k,attrs[k]);(parent||svg).appendChild(e);return e;}
-function box(g,x,y,w,d,h,z,top,left,right){
-  const t=[P(x,y,z+h),P(x+w,y,z+h),P(x+w,y+d,z+h),P(x,y+d,z+h)];
-  el('polygon',{points:pts([P(x,y+d,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x,y+d,z+h)]),fill:left},g);
-  el('polygon',{points:pts([P(x+w,y,z),P(x+w,y+d,z),P(x+w,y+d,z+h),P(x+w,y,z+h)]),fill:right},g);
-  el('polygon',{points:pts(t),fill:top},g);
-}
-function plant(g,x,y){box(g,x,y,.5,.5,22,0,'#c8913a','#9c6b23','#b37d2d');const c=P(x+.25,y+.25,48);el('circle',{cx:c[0],cy:c[1],r:20,fill:'#22a35a'},g);el('circle',{cx:c[0]-8,cy:c[1]-10,r:13,fill:'#2fc06c'},g);}
-function shelf(g,x,y){box(g,x,y,1.4,.35,90,0,'#e9edf2','#c5ccd6','#d7dde5');const cols=['#f87171','#60a5fa','#fbbf24','#34d399','#a78bfa','#f472b6'];for(let r=0;r<3;r++)for(let i=0;i<6;i++){const a=P(x+.1+i*.2,y+.35,14+r*26);el('rect',{x:a[0]-4,y:a[1]-20,width:8,height:20,fill:cols[(i+r)%6],opacity:.9},g);}}
-
-function drawOffice(){
-  svg.innerHTML='';
-  TAGS=document.createElementNS('http://www.w3.org/2000/svg','g');
-  const W=12,D=10;
-  const g=el('g',{});
-  // الأرضية
-  el('polygon',{points:pts([P(0,0),P(W,0),P(W,D),P(0,D)]),fill:'#2a3d57'},g);
-  for(let i=0;i<=W;i++)el('line',{x1:P(i,0)[0],y1:P(i,0)[1],x2:P(i,D)[0],y2:P(i,D)[1],stroke:'#334a68','stroke-width':1},g);
-  for(let j=0;j<=D;j++)el('line',{x1:P(0,j)[0],y1:P(0,j)[1],x2:P(W,j)[0],y2:P(W,j)[1],stroke:'#334a68','stroke-width':1},g);
-  // الحيطان
-  el('polygon',{points:pts([P(0,0),P(W,0),P(W,0,120),P(0,0,120)]),fill:'#3b4f6b'},g);
-  el('polygon',{points:pts([P(0,0),P(0,D),P(0,D,120),P(0,0,120)]),fill:'#30435d'},g);
-  // لوحة الشركة
-  const s1=P(6.2,0,104),s2=P(9.8,0,104),s3=P(9.8,0,62),s4=P(6.2,0,62);
-  el('polygon',{points:pts([s1,s2,s3,s4]),fill:'#0f1d2c',stroke:'#3b82f6','stroke-width':2},g);
-  const sc=P(8,0,78);const tt=el('text',{x:sc[0],y:sc[1],'text-anchor':'middle',fill:'#93c5fd','font-size':15,'font-weight':900},g);tt.textContent='AL-SALASIL';
-  shelf(g,1.0,0.05); shelf(g,3.6,0.05);
-  plant(g,0.2,0.3); plant(g,11.2,0.3); plant(g,0.2,9.2);
-  // مكتب المدير (علي)
-  const mg=el('g',{},g);
-  box(mg,8.6,1.4,2.2,1.0,36,0,'#f4f6f9','#cfd6df','#e0e5eb');
-  box(mg,9.1,1.55,.9,.12,26,36,'#1e293b','#0f172a','#111827');
-  const ml=P(9.7,1.9,95);
-  tag(mg,ml[0],ml[1],'مكتب المدير — علي','#d4a017');
-  // غرفة الاجتماعات (زجاج)
-  const rg=el('g',{},g);
-  el('polygon',{points:pts([P(8,5),P(11.8,5),P(11.8,9.8),P(8,9.8)]),fill:'#22385a'},rg);
-  el('polygon',{points:pts([P(8,5),P(11.8,5),P(11.8,5,80),P(8,5,80)]),fill:'rgba(147,197,253,.10)',stroke:'rgba(147,197,253,.45)'},rg);
-  el('polygon',{points:pts([P(8,5),P(8,9.8),P(8,9.8,80),P(8,5,80)]),fill:'rgba(147,197,253,.08)',stroke:'rgba(147,197,253,.45)'},rg);
-  const rl=P(10,5,100); tag(rg,rl[0],rl[1],'غرفة الاجتماعات','#64748b');
-  // المكاتب بالترتيب عشان التداخل يطلع صح
-  const order=AGENTS.slice().sort((a,b)=>(a.x+a.y)-(b.x+b.y));
-  order.forEach(a=>desk(g,a));
-  svg.appendChild(TAGS);
-}
-function tag(g,x,y,text,color,sub){
-  const t=el('g',{class:'tag'},TAGS||g);
-  const w=Math.max(text.length*8.2,(sub||'').length*6.6)+34, h=sub?40:26;
-  el('rect',{x:x-w/2,y:y-h,width:w,height:h,rx:9,fill:'#0f1d2c',stroke:'#2d4660','stroke-width':1.5,opacity:.96},t);
-  el('circle',{cx:x+w/2-13,cy:y-h+13,r:5,fill:color},t);
-  const a=el('text',{x:x-6,y:y-h+18,'text-anchor':'middle',direction:'rtl',fill:'#e8eef4','font-size':13,'font-weight':800},t);a.textContent=text;
-  if(sub){const b=el('text',{x:x-6,y:y-h+33,'text-anchor':'middle',direction:'rtl',fill:'#8ba1b5','font-size':11},t);b.textContent=sub;}
-  return t;
-}
-let TAGS=null;
-function desk(g,a){
-  const st=ST[a.k], col=C[st.s];
-  const ag=el('g',{class:'agent'},g); ag.onclick=()=>select(a.k);
-  // حلقة الحالة على الأرض
-  const c=P(a.x+.9,a.y+.9); el('ellipse',{cx:c[0],cy:c[1],rx:78,ry:39,fill:'none',stroke:col,'stroke-width':2,opacity:.55,class:st.s==='err'?'blink':''},ag);
-  // المكتب
-  box(ag,a.x,a.y,1.8,1.0,34,0,'#f4f6f9','#cfd6df','#e0e5eb');
-  // الشاشة: لونها حسب الحالة
-  box(ag,a.x+.45,a.y+.15,.9,.1,26,34,'#1e293b','#0f172a','#111827');
-  const sc=[P(a.x+.47,a.y+.25,38),P(a.x+1.33,a.y+.25,38),P(a.x+1.33,a.y+.25,58),P(a.x+.47,a.y+.25,58)];
-  el('polygon',{points:pts(sc),fill:col,opacity:.85,class:st.s==='err'?'blink':''},ag);
-  // الكيبورد
-  box(ag,a.x+.6,a.y+.6,.6,.22,2,34,'#cbd5e1','#94a3b8','#a8b4c4');
-  // الكرسي + الموظف (قدّام المكتب، ضهره لنا)
-  box(ag,a.x+.65,a.y+1.35,.55,.5,18,0,'#3b5b8f','#2c4670','#345285');
-  const body=P(a.x+.92,a.y+1.55,44), head=P(a.x+.92,a.y+1.55,66);
-  const pg=el('g',{class:st.s==='ok'?'typing':''},ag);
-  el('ellipse',{cx:body[0],cy:body[1],rx:13,ry:17,fill:a.shirt},pg);
-  el('circle',{cx:head[0],cy:head[1],r:10,fill:'#f1c27d'},pg);
-  el('path',{d:`M${head[0]-10},${head[1]-2} a10,10 0 0 1 20,0 z`,fill:'#2b1d14'},pg);
-  // البادج
-  const l=P(a.x+.9,a.y+.5,112);
-  const tg=tag(ag,l[0],l[1],a.name,col,st.short||''); tg.style.cursor='pointer'; tg.onclick=()=>select(a.k);
-}
-
+window.AGENTS=AGENTS; window.ST=ST; window.STATUS_COLORS=C;
 /* ───── البيانات ───── */
 async function load(){
   document.getElementById('today').textContent=arDate(kwDay(0))+' · آخر تحديث '+kwNow().toISOString().slice(11,16);
@@ -238,9 +163,10 @@ async function load(){
   render();
 }
 let SEL=null;
-function select(k){SEL=k;render();const c=document.getElementById('card-'+k);if(c)c.scrollIntoView({behavior:'smooth',block:'nearest'});}
+function select(k){SEL=k;window.SEL=k;render();if(window.focusDesk)window.focusDesk(k);const c=document.getElementById('card-'+k);if(c)c.scrollIntoView({behavior:'smooth',block:'nearest'});}
+window.select=select;
 function render(){
-  drawOffice();
+  if(window.updateOffice) window.updateOffice();
   const rank={err:0,warn:1,ok:2,done:3,load:4};
   document.getElementById('cards').innerHTML=AGENTS.slice().sort((a,b)=>rank[ST[a.k].s]-rank[ST[b.k].s]).map(a=>{const s=ST[a.k];
     return `<div class="card${SEL===a.k?' sel':''}" id="card-${a.k}" onclick="select('${a.k}')">
@@ -252,6 +178,160 @@ function render(){
 }
 document.getElementById('upd').onclick=()=>load();
 render(); load(); setInterval(load,3*60*1000);
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+const stage=document.getElementById('stage');
+const W=()=>stage.clientWidth, Hh=()=>stage.clientHeight;
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setSize(W(),Hh());
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.05;
+stage.appendChild(renderer.domElement);
+const labels=new CSS2DRenderer(); labels.setSize(W(),Hh()); labels.domElement.className='labels'; stage.appendChild(labels.domElement);
+
+const scene=new THREE.Scene(); scene.background=new THREE.Color('#0b1622'); scene.fog=new THREE.Fog('#0b1622',45,80);
+const camera=new THREE.PerspectiveCamera(38,W()/Hh(),0.1,200);
+camera.position.set(10,24,29); if(W()<600){camera.position.set(14,34,40);camera.fov=42;camera.updateProjectionMatrix();}
+const controls=new OrbitControls(camera,labels.domElement);
+controls.target.set(-2.5,0,1.5); controls.enableDamping=true; controls.maxPolarAngle=1.25; controls.minDistance=12; controls.maxDistance=55; controls.update();
+
+scene.add(new THREE.HemisphereLight('#cfe3ff','#1b2433',0.9));
+const sun=new THREE.DirectionalLight('#ffffff',1.6); sun.position.set(12,22,14); sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20}); scene.add(sun);
+scene.add(new THREE.AmbientLight('#8fa6c8',0.25));
+
+const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.75,metalness:.05,...o});
+const box=(w,h,d,mat,x,y,z,parent=scene,shadow=true)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=shadow;m.receiveShadow=true;parent.add(m);return m;};
+const cyl=(rt,rb,h,mat,x,y,z,parent=scene,seg=16)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;};
+
+// ── الأرضية
+const FX=13, FZ0=-8, FZ1=12;
+const floorTex=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#4a5a74';g.fillRect(0,0,256,256);g.strokeStyle='#3d4b62';g.lineWidth=4;g.strokeRect(0,0,256,256);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(13,10);t.colorSpace=THREE.SRGBColorSpace;return t;})();
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(FX*2,FZ1-FZ0),new THREE.MeshStandardMaterial({map:floorTex,roughness:.9}));
+floor.rotation.x=-Math.PI/2; floor.position.set(0,0,(FZ0+FZ1)/2); floor.receiveShadow=true; scene.add(floor);
+// سجادة منطقة العمل
+const rug=new THREE.Mesh(new THREE.PlaneGeometry(18,15),M('#3346a8',{roughness:1})); rug.rotation.x=-Math.PI/2; rug.position.set(-3.5,0.01,2.2); rug.receiveShadow=true; scene.add(rug);
+
+// ── الحيطان
+const wallM=M('#2b3a55'); box(FX*2,6,0.3,wallM,0,3,FZ0-0.15); box(0.3,6,FZ1-FZ0,wallM,-FX-0.15,3,(FZ0+FZ1)/2);
+box(FX*2,0.25,0.35,M('#1c2638'),0,0.12,FZ0+0.05); 
+// شبابيك المدينة
+const skyline=()=>{const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');
+ const gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#0d1b3d');gr.addColorStop(1,'#33508f');g.fillStyle=gr;g.fillRect(0,0,512,256);
+ let x=0;while(x<512){const w=24+Math.random()*40,h=70+Math.random()*150;g.fillStyle='#16213b';g.fillRect(x,256-h,w,h);
+  for(let yy=256-h+8;yy<250;yy+=12)for(let xx=x+5;xx<x+w-6;xx+=9)if(Math.random()<.45){g.fillStyle=Math.random()<.7?'#ffd36b':'#9fd0ff';g.fillRect(xx,yy,4,6);}x+=w+3;}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;};
+const win=(x,z,ry)=>{const g=new THREE.Group();box(5.6,3.1,0.12,M('#111827'),0,0,0,g,false);
+ const p=new THREE.Mesh(new THREE.PlaneGeometry(5.3,2.8),new THREE.MeshBasicMaterial({map:skyline()}));p.position.z=0.07;g.add(p);
+ g.position.set(x,3.2,z);g.rotation.y=ry;scene.add(g);};
+win(-8,FZ0+0.02,0); win(-1.5,FZ0+0.02,0); win(-FX+0.02,-2,Math.PI/2); win(-FX+0.02,5.5,Math.PI/2);
+// لوحة الشركة
+(()=>{const c=document.createElement('canvas');c.width=512;c.height=160;const g=c.getContext('2d');g.fillStyle='#0b1a2e';g.fillRect(0,0,512,160);
+ g.strokeStyle='#3b82f6';g.lineWidth=6;g.strokeRect(6,6,500,148);g.fillStyle='#e8eef4';g.font='900 64px Cairo, Arial';g.textAlign='center';g.fillText('AL-SALASIL',256,92);
+ g.fillStyle='#8bb4ff';g.font='700 28px Cairo, Arial';g.fillText('السلاسل · HQ',256,135);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const p=new THREE.Mesh(new THREE.PlaneGeometry(3.6,1.12),new THREE.MeshBasicMaterial({map:t}));p.position.set(4.3,3.4,FZ0+0.03);scene.add(p);})();
+
+// ── ديكور
+const plant=(x,z,s=1)=>{const g=new THREE.Group();cyl(.32*s,.25*s,.6*s,M('#c8913a'),0,.3*s,0,g);
+ [[0,1.05,0,.55],[.25,1.3,.1,.4],[-.22,1.25,-.12,.42],[.05,1.55,-.05,.35]].forEach(([a,b,c2,r])=>{const m=new THREE.Mesh(new THREE.IcosahedronGeometry(r*s,0),M('#22a35a',{flatShading:true}));m.position.set(a*s,b*s,c2*s);m.castShadow=true;g.add(m);});
+ g.position.set(x,0,z);scene.add(g);};
+plant(-12.2,-7.2,1.2); plant(5.6,-7.2); plant(-12.2,11); plant(12.2,11,1.1);
+const shelf=(x,z,ry)=>{const g=new THREE.Group();box(2.2,2.6,.5,M('#e9edf2'),0,1.3,0,g);
+ const cols=['#f87171','#60a5fa','#fbbf24','#34d399','#a78bfa','#f472b6'];for(let r=0;r<3;r++)for(let i=0;i<8;i++)box(.2,.55,.3,M(cols[(i+r)%6]),-.85+i*.24,.45+r*.8,.12,g);
+ g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);};
+shelf(-12.6,0.8,Math.PI/2); shelf(2.2,FZ0+0.4,0);
+// غرفة المدير (زجاج) — علي
+const glass=new THREE.MeshPhysicalMaterial({color:'#9cc7ff',transparent:true,opacity:.16,roughness:.05,metalness:0,side:THREE.DoubleSide,depthWrite:false});
+const frame=M('#94a3b8');
+const glassWall=(x,z,w,ry)=>{const g=new THREE.Group();const p=new THREE.Mesh(new THREE.PlaneGeometry(w,2.6),glass);p.position.y=1.3;g.add(p);box(w,.08,.08,frame,0,2.6,0,g,false);box(w,.08,.08,frame,0,.04,0,g,false);g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);};
+glassWall(9.5,-2.4,7,0); glassWall(6,-5.2,5.6,Math.PI/2);
+// مكتب المدير
+(()=>{const g=new THREE.Group();box(3,.12,1.4,M('#f4f6f9'),0,1.15,0,g);box(1.3,1.1,1.3,M('#d7dde5'),-.75,.55,0,g);box(1.3,1.1,1.3,M('#d7dde5'),.75,.55,0,g);
+ box(1.2,.75,.06,M('#111827'),0,1.65,-.4,g);const s=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.65),new THREE.MeshBasicMaterial({color:'#d4a017'}));s.position.set(0,1.65,-.36);g.add(s);
+ g.position.set(9.5,0,-5.3);scene.add(g);
+ const d=document.createElement('div');d.className='tag3d mgr';d.innerHTML='<i style="background:#d4a017"></i><b>مكتب المدير — علي</b>';const o=new CSS2DObject(d);o.position.set(9.5,3.1,-5.3);scene.add(o);})();
+// غرفة الاجتماعات
+glassWall(9.5,4.2,7,0); glassWall(6,8.1,7.8,Math.PI/2);
+cyl(1.5,1.5,.12,M('#f4f6f9'),9.5,1.1,8.2); cyl(.15,.3,1.05,M('#64748b'),9.5,.53,8.2);
+for(let i=0;i<6;i++){const a=i/6*Math.PI*2;const g=new THREE.Group();box(.55,.1,.55,M('#3b5b8f'),0,.6,0,g);box(.55,.6,.08,M('#3b5b8f'),0,.95,-.25,g);cyl(.04,.04,.55,M('#475569'),0,.3,0,g);g.position.set(9.5+Math.cos(a)*2.1,0,8.2+Math.sin(a)*2.1);g.lookAt(9.5,0,8.2);scene.add(g);}
+(()=>{const d=document.createElement('div');d.className='tag3d mgr';d.innerHTML='<i style="background:#64748b"></i><b>غرفة الاجتماعات</b>';const o=new CSS2DObject(d);o.position.set(9.5,3.0,8.2);scene.add(o);})();
+
+// ── المكاتب والموظفين
+const AG=window.AGENTS, ST=window.ST, C=window.STATUS_COLORS;
+const SLOTS=[[-9,-4],[-3,-4],[2.6,-4.4],[-9,1.6],[-3,1.6],[2.6,1.6],[-9,7],[-3,7],[2.6,7]];
+const desks={};
+const screenTex=(col)=>{const c=document.createElement('canvas');c.width=128;c.height=80;const g=c.getContext('2d');g.fillStyle='#0b1220';g.fillRect(0,0,128,80);
+ g.fillStyle=col;g.fillRect(0,0,128,10);for(let i=0;i<6;i++){g.globalAlpha=.85;g.fillRect(10+i*19,70-(10+((i*37)%45)),12,10+((i*37)%45));}
+ g.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;};
+const skin=['#f1c27d','#e0ac69','#c68642','#8d5524','#ffdbac'];
+AG.forEach((a,i)=>{
+  const [x,z]=SLOTS[i]; const g=new THREE.Group(); g.position.set(x,0,z); scene.add(g);
+  // المكتب
+  const top=M('#f4f6f9'); box(2.6,.1,1.3,top,0,1.12,0,g); [[-1.2,-.55],[1.2,-.55],[-1.2,.55]].forEach(([lx,lz])=>box(.08,1.1,.08,M('#334155'),lx,.55,lz,g));
+  box(.75,1.05,1.2,M('#d7dde5'),.85,.52,0,g); box(.6,.02,.01,M('#94a3b8'),.85,.85,.61,g,false); box(.6,.02,.01,M('#94a3b8'),.85,.45,.61,g,false);
+  // الشاشة
+  box(.08,.35,.08,M('#1f2937'),0,1.35,-.35,g); box(.4,.03,.25,M('#1f2937'),0,1.18,-.35,g);
+  const mon=box(1.25,.75,.06,M('#111827'),0,1.85,-.38,g);
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(1.15,.66),new THREE.MeshBasicMaterial({map:screenTex('#64748b')})); scr.position.set(0,1.85,-.345); g.add(scr);
+  const glow=new THREE.PointLight('#64748b',0,3.2); glow.position.set(0,1.9,.2); g.add(glow);
+  box(.75,.03,.25,M('#cbd5e1'),-.05,1.185,.1,g); box(.12,.03,.18,M('#e2e8f0'),.55,1.185,.15,g);
+  cyl(.09,.08,.2,M(['#ef4444','#22c55e','#f59e0b','#3b82f6'][i%4]),-1,1.27,-.2,g,10);
+  // الكرسي
+  const ch=new THREE.Group(); ch.position.set(0,0,1.05); g.add(ch);
+  box(.75,.1,.7,M('#3b5b8f'),0,.75,0,ch); box(.75,.8,.1,M('#3b5b8f'),0,1.2,.36,ch); cyl(.05,.05,.6,M('#475569'),0,.42,0,ch);
+  for(let k=0;k<5;k++){const an=k/5*Math.PI*2;box(.45,.05,.07,M('#1e293b'),Math.cos(an)*.22,.1,Math.sin(an)*.22,ch).rotation.y=-an;}
+  // الموظف
+  const p=new THREE.Group(); p.position.set(0,0,1.0); g.add(p);
+  const shirt=M(a.shirt); const sk=M(skin[i%skin.length]);
+  const body=new THREE.Mesh(new THREE.CapsuleGeometry(.3,.45,6,12),shirt); body.position.set(0,1.32,0); body.castShadow=true; p.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.24,20,16),sk); head.position.set(0,1.98,-.02); head.castShadow=true; p.add(head);
+  const hair=new THREE.Mesh(new THREE.SphereGeometry(.255,20,16,0,Math.PI*2,0,Math.PI/2),M(['#2b1d14','#111','#4a2f1b','#1f2937'][i%4])); hair.position.copy(head.position); hair.position.y+=.02; hair.rotation.x=.25; p.add(hair);
+  const armL=new THREE.Mesh(new THREE.CapsuleGeometry(.08,.42,4,8),shirt), armR=armL.clone();
+  armL.position.set(-.33,1.32,-.28); armR.position.set(.33,1.32,-.28); armL.rotation.x=armR.rotation.x=1.25; p.add(armL,armR);
+  [-.14,.14].forEach(lx=>{const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.1,.45,4,8),M('#1f2a44'));leg.position.set(lx,.85,-.3);leg.rotation.x=Math.PI/2;p.add(leg);
+    const shin=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.4,4,8),M('#1f2a44'));shin.position.set(lx,.45,-.55);p.add(shin);});
+  // حلقة الحالة
+  const ring=new THREE.Mesh(new THREE.RingGeometry(1.75,1.9,48),new THREE.MeshBasicMaterial({color:'#64748b',transparent:true,opacity:.7,side:THREE.DoubleSide}));
+  ring.rotation.x=-Math.PI/2; ring.position.set(0,.03,.35); g.add(ring);
+  // البادج
+  const d=document.createElement('div'); d.className='tag3d'; d.onclick=()=>window.select(a.k);
+  const lab=new CSS2DObject(d); lab.position.set(0,3.0,0); g.add(lab);
+  // للضغط
+  const hit=new THREE.Mesh(new THREE.BoxGeometry(2.8,2.6,2.6),new THREE.MeshBasicMaterial({visible:false})); hit.position.set(0,1.3,.5); hit.userData.k=a.k; g.add(hit);
+  desks[a.k]={g,scr,glow,ring,d,armL,armR,head,hit,i};
+});
+
+window.updateOffice=()=>{AG.forEach(a=>{const D=desks[a.k],s=ST[a.k],col=C[s.s];
+  D.scr.material.map=screenTex(col); D.scr.material.needsUpdate=true;
+  D.glow.color.set(col); D.glow.intensity=s.s==='load'?0:1.4; D.ring.material.color.set(col);
+  D.d.innerHTML=`<i style="background:${col}"></i><b>${a.name}</b>${s.short?`<small>${s.short}</small>`:''}`;
+  D.d.classList.toggle('sel',window.SEL===a.k); D.d.classList.toggle('err',s.s==='err');});};
+
+// الضغط على المكتب
+const ray=new THREE.Raycaster(), mv=new THREE.Vector2(); let down=null;
+labels.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+labels.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
+ const r=renderer.domElement.getBoundingClientRect(); mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+ ray.setFromCamera(mv,camera); const h=ray.intersectObjects(Object.values(desks).map(d=>d.hit)); if(h[0]) window.select(h[0].object.userData.k);});
+
+window.addEventListener('resize',()=>{camera.aspect=W()/Hh();camera.updateProjectionMatrix();renderer.setSize(W(),Hh());labels.setSize(W(),Hh());});
+const clock=new THREE.Clock();
+renderer.setAnimationLoop(()=>{const t=clock.getElapsedTime();
+ AG.forEach(a=>{const D=desks[a.k],s=ST[a.k].s;
+  if(s==='ok'){D.armL.position.y=1.32+Math.sin(t*14+D.i)*.025;D.armR.position.y=1.32+Math.cos(t*14+D.i)*.025;D.head.rotation.y=Math.sin(t*.7+D.i)*.12;}
+  else if(s==='err'){D.head.rotation.x=.35;D.ring.material.opacity=.35+.35*Math.abs(Math.sin(t*3));D.glow.intensity=.4+1.2*Math.abs(Math.sin(t*3));}
+  else {D.head.rotation.y=Math.sin(t*.4+D.i)*.25;}
+  if(window.SEL===a.k){D.ring.scale.setScalar(1+Math.sin(t*4)*.04);} else D.ring.scale.setScalar(1);
+ });
+ controls.update(); renderer.render(scene,camera); labels.render(scene,camera);});
+window.focusDesk=k=>{const D=desks[k]; if(!D)return; const p=D.g.position; controls.target.set(p.x,1,p.z);};
+window.updateOffice();
+
 </script>
 </body>
 </html>
