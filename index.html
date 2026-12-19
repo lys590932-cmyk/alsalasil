@@ -622,7 +622,7 @@ body::after{
   <div class="login-title" data-i18n="company">شركة السلاسل</div>
   <div class="login-sub" data-i18n="app_sub">تطبيق السائقين</div>
 
-  <div class="login-card">
+  <div class="login-card" id="loginCard">
     <h2><i class="ti ti-login-2" style="color:var(--blue)"></i> <span data-i18n="login_title">تسجيل الدخول</span></h2>
     <p class="lc-hint" data-i18n="login_hint">ادخل كود الموظف ورقم هاتفك المسجّل لدى الإدارة</p>
 
@@ -636,9 +636,9 @@ body::after{
       </div>
     </div>
     <div class="field">
-      <label data-i18n="phone">رقم الهاتف</label>
+      <label id="lblSecret" data-i18n="phone">رقم الهاتف</label>
       <div class="inp-wrap">
-        <i class="ti ti-phone"></i>
+        <i class="ti ti-phone" id="icoSecret"></i>
         <input type="tel" id="inpPhone" data-i18n-ph="phone_ph" placeholder="مثال: 9XXXXXXXX" autocomplete="off" inputmode="numeric">
       </div>
     </div>
@@ -650,6 +650,26 @@ body::after{
 
     <button class="btn-primary" id="loginBtn" onclick="doLogin()">
       <i class="ti ti-login-2"></i> <span data-i18n="login_btn">دخول</span>
+    </button>
+  </div>
+
+  <!-- أول دخول بكود التفعيل: السواق يختار رقمه السري -->
+  <div class="login-card hide" id="setPinCard">
+    <h2><i class="ti ti-lock-cog" style="color:var(--blue)"></i> <span data-i18n="setpin_title">اختار رقمك السري</span></h2>
+    <p class="lc-hint" data-i18n="setpin_hint"></p>
+    <div class="login-err hide" id="setPinErr"><i class="ti ti-alert-triangle"></i><span id="setPinErrTxt"></span></div>
+    <div class="field">
+      <label data-i18n="setpin_new">الرقم السري الجديد</label>
+      <div class="inp-wrap"><i class="ti ti-lock"></i>
+        <input type="password" id="inpPin1" inputmode="numeric" autocomplete="new-password" maxlength="12"></div>
+    </div>
+    <div class="field">
+      <label data-i18n="setpin_again">اكتبه تاني</label>
+      <div class="inp-wrap"><i class="ti ti-lock-check"></i>
+        <input type="password" id="inpPin2" inputmode="numeric" autocomplete="new-password" maxlength="12"></div>
+    </div>
+    <button class="btn-primary" id="setPinBtn" onclick="doSetPin()">
+      <i class="ti ti-check"></i> <span data-i18n="setpin_btn">حفظ والدخول</span>
     </button>
   </div>
 
@@ -794,6 +814,26 @@ var I18N = {
     err_blocked:'حسابك موقوف من الإدارة — مينفعش تستخدم التطبيق. تواصل مع الإدارة.',
     err_phone_mismatch:'رقم الهاتف لا يطابق المسجّل لهذا الكود',
     err_server:'تعذّر الاتصال بالخادم — تأكد من الإنترنت وحاول مرة أخرى',
+    pin_label:'الرقم السري',
+    pin_ph:'الرقم السري بتاعك',
+    act_label:'كود التفعيل',
+    act_ph:'الكود اللي الإدارة بعتتهولك',
+    err_no_secret:'من فضلك اكتب الرقم السري',
+    err_bad_pin:'الرقم السري غلط — لو نسيته اطلب كود تفعيل جديد من الإدارة',
+    err_bad_act:'كود التفعيل غلط أو اتلغى — اطلب كود جديد من الإدارة',
+    err_need_act:'لازم تفعّل حسابك الأول — اطلب كود التفعيل من الإدارة',
+    err_session_gone:'جلستك انتهت — سجّل دخولك تاني',
+    setpin_title:'اختار رقمك السري',
+    setpin_hint:'6 أرقام على الأقل. هتدخل بيه كل مرة — ماتقولوش لحد، حتى الإدارة.',
+    setpin_new:'الرقم السري الجديد',
+    setpin_again:'اكتبه تاني',
+    setpin_btn:'حفظ والدخول',
+    setpin_short:'الرقم السري لازم يكون 6 أرقام على الأقل',
+    setpin_digits:'أرقام بس من فضلك',
+    setpin_weak:'الرقم ده سهل يتخمّن (زي 123456 أو 111111) — اختار غيره',
+    setpin_nomatch:'الرقمين مش زي بعض',
+    setpin_same:'اختار رقم مختلف عن كود التفعيل',
+    legacy_banner:'فعّل حسابك: اطلب كود التفعيل من الإدارة قبل ما الدخول برقم التليفون يتقفل',
     offline:'لا يوجد اتصال بالإنترنت — يتم عرض آخر بيانات محفوظة',
     greet_morning:'صباح الخير',
     greet_evening:'مساء الخير',
@@ -986,6 +1026,26 @@ var I18N = {
     err_blocked:'Your account has been suspended by management. You cannot use the app — contact management.',
     err_phone_mismatch:'The phone number does not match the one registered for this code',
     err_server:'Could not connect to the server — check your internet and try again',
+    pin_label:'PIN',
+    pin_ph:'Your PIN',
+    act_label:'Activation code',
+    act_ph:'The code the office sent you',
+    err_no_secret:'Please enter your PIN',
+    err_bad_pin:'Wrong PIN — if you forgot it, ask the office for a new activation code',
+    err_bad_act:'Wrong or expired activation code — ask the office for a new one',
+    err_need_act:'Activate your account first — ask the office for an activation code',
+    err_session_gone:'Your session ended — please sign in again',
+    setpin_title:'Choose your PIN',
+    setpin_hint:'At least 6 digits. You will use it every time — do not share it with anyone, not even the office.',
+    setpin_new:'New PIN',
+    setpin_again:'Repeat it',
+    setpin_btn:'Save and continue',
+    setpin_short:'The PIN must be at least 6 digits',
+    setpin_digits:'Digits only please',
+    setpin_weak:'That PIN is too easy to guess (like 123456 or 111111) — pick another',
+    setpin_nomatch:'The two PINs do not match',
+    setpin_same:'Pick a PIN different from the activation code',
+    legacy_banner:'Activate your account: ask the office for an activation code before phone login is closed',
     offline:'No internet connection — showing last saved data',
     greet_morning:'Good morning',
     greet_evening:'Good evening',
@@ -1347,22 +1407,144 @@ function showLoginErr(msg){
 }
 function hideLoginErr(){ $('loginErr').classList.add('hide'); }
 
+/* =========================================================
+   FLY_AUTH — حسابات السواقين الحقيقية (المرحلة 2)
+   • السواق اللي ليه حساب: كود الموظف + رقم سري (Supabase Auth)
+   • أول مرة: كود تفعيل من الإدارة ← يختار رقمه السري
+   • الفترة الانتقالية: اللي مالوش حساب يدخل بالتليفون زي الأول
+   الجلسة في sl_fly_auth_v1 — مفتاح منفصل عن جلسة الموظفين عشان
+   مايطلّعش المدير من ARK لو فتح FLY على نفس المتصفح.
+   طلبات البيانات لسه بالمفتاح العام لحد المرحلة 3.
+   ========================================================= */
+var SK_AUTH = 'sl_fly_auth_v1';
+var FLY_EMAIL_DOMAIN = 'drivers.alsalasil.invalid';
+var LOGIN_MODE = null, LOGIN_MODE_FOR = '', _modeTimer = null;
+var PENDING_AUTH = null;
+
+function gotrue(method, path, body, token){
+  var h = { apikey:SUPA_KEY, 'Content-Type':'application/json' };
+  if(token) h.Authorization = 'Bearer '+token;
+  return fetch(SUPA_URL+'/auth/v1/'+path, { method:method, headers:h, body: body ? JSON.stringify(body) : undefined })
+    .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return { ok:r.ok, status:r.status, json:j }; }); });
+}
+function flyRpc(name, args, token){
+  return fetch(SUPA_URL+'/rest/v1/rpc/'+name, {
+    method:'POST',
+    headers:{ apikey:SUPA_KEY, Authorization:'Bearer '+(token||SUPA_KEY), 'Content-Type':'application/json' },
+    body:JSON.stringify(args||{})
+  }).then(function(r){
+    if(!r.ok){ var e = new Error('rpc '+name+' '+r.status); e.status = r.status; throw e; }
+    return r.text().then(function(t){ return t ? JSON.parse(t) : null; });
+  });
+}
+function flyAuthStore(){
+  try{
+    if(localStorage.getItem(SK_AUTH))   return localStorage;
+    if(sessionStorage.getItem(SK_AUTH)) return sessionStorage;
+  }catch(e){}
+  return null;
+}
+function flyAuthGet(){
+  var st = flyAuthStore(); if(!st) return null;
+  try{ return JSON.parse(st.getItem(SK_AUTH)); }catch(e){ return null; }
+}
+function flyAuthSave(s, remember){
+  var keep = {
+    access_token: s.access_token, refresh_token: s.refresh_token,
+    expires_at: s.expires_at || (Math.floor(Date.now()/1000) + (s.expires_in||3600))
+  };
+  try{
+    var target = (remember === undefined) ? (flyAuthStore() || localStorage) : (remember ? localStorage : sessionStorage);
+    localStorage.removeItem(SK_AUTH); sessionStorage.removeItem(SK_AUTH);
+    target.setItem(SK_AUTH, JSON.stringify(keep));
+  }catch(e){}
+  return keep;
+}
+function flyAuthClear(){
+  var s = flyAuthGet();
+  try{ localStorage.removeItem(SK_AUTH); sessionStorage.removeItem(SK_AUTH); }catch(e){}
+  if(s && s.access_token) gotrue('POST', 'logout', null, s.access_token).catch(function(){});
+}
+/* جلسة صالحة (بيجدد لو خلصانة). null = انتهت فعلاً. بيرمي خطأ لو مفيش نت. */
+function flyAuthValid(){
+  var s = flyAuthGet();
+  if(!s || !s.refresh_token) return Promise.resolve(null);
+  if(s.expires_at && s.expires_at - 60 > Math.floor(Date.now()/1000)) return Promise.resolve(s);
+  return gotrue('POST', 'token?grant_type=refresh_token', { refresh_token:s.refresh_token }).then(function(r){
+    if(r.ok && r.json.access_token) return flyAuthSave(r.json);
+    if(r.status >= 400 && r.status < 500){ flyAuthClear(); return null; }
+    throw new Error('auth '+r.status);
+  });
+}
+/* الكود ده يدخل بإيه؟ لو الدالة لسه مش موجودة على السيرفر → الدخول القديم */
+function fetchLoginMode(code){
+  return flyRpc('fly_login_mode', { p_driver_id:code }).catch(function(e){
+    if(e.status === 404) return 'legacy';
+    throw e;
+  });
+}
+function paintSecretField(mode){
+  var lbl = $('lblSecret'), inp = $('inpPhone'), ico = $('icoSecret');
+  if(!lbl || !inp) return;
+  var k = mode === 'pin' ? ['pin_label','pin_ph','password','ti-lock','current-password']
+        : mode === 'activate' ? ['act_label','act_ph','tel','ti-key','one-time-code']
+        : ['phone','phone_ph','tel','ti-phone','off'];
+  lbl.setAttribute('data-i18n', k[0]); lbl.textContent = t(k[0]);
+  inp.setAttribute('data-i18n-ph', k[1]); inp.setAttribute('placeholder', t(k[1]));
+  if(inp.type !== k[2]) inp.type = k[2];
+  inp.setAttribute('autocomplete', k[4]);
+  if(ico) ico.className = 'ti '+k[3];
+}
+function onCodeTyped(){
+  var code = $('inpCode').value.trim().toUpperCase();
+  clearTimeout(_modeTimer);
+  if(code !== LOGIN_MODE_FOR){ LOGIN_MODE = null; LOGIN_MODE_FOR = ''; paintSecretField(null); }
+  if(!/^SA\d{4,6}$/.test(code)) return;
+  _modeTimer = setTimeout(function(){
+    fetchLoginMode(code).then(function(m){
+      if($('inpCode').value.trim().toUpperCase() !== code) return;
+      LOGIN_MODE = m; LOGIN_MODE_FOR = code; paintSecretField(m);
+    }).catch(function(){});
+  }, 450);
+}
+
+function loginBusy(on){
+  var btn = $('loginBtn');
+  btn.disabled = !!on;
+  btn.innerHTML = on
+    ? '<div class="spinner" style="width:20px;height:20px;border-width:2px"></div> '+t('verifying')
+    : '<i class="ti ti-login-2"></i> <span>'+t('login_btn')+'</span>';
+}
+
 function doLogin(){
   hideLoginErr();
-  var code  = $('inpCode').value.trim().toUpperCase();
-  var phone = digits($('inpPhone').value);
+  var code   = $('inpCode').value.trim().toUpperCase();
+  var secret = $('inpPhone').value.trim();
   if(!code){ showLoginErr(t('err_no_code')); return; }
-  if(!phone || phone.length < 6){ showLoginErr(t('err_bad_phone')); return; }
+  var remember = $('inpRemember').checked;
 
-  var btn=$('loginBtn');
-  btn.disabled=true;
-  btn.innerHTML='<div class="spinner" style="width:20px;height:20px;border-width:2px"></div> '+t('verifying');
-
-  sb('drivers?id=eq.'+encodeURIComponent(code)+'&select=*').then(function(rows){
-    if(!rows || !rows.length){
-      showLoginErr(t('err_not_found'));
-      return;
+  loginBusy(true);
+  (LOGIN_MODE && LOGIN_MODE_FOR === code ? Promise.resolve(LOGIN_MODE) : fetchLoginMode(code)).then(function(mode){
+    LOGIN_MODE = mode; LOGIN_MODE_FOR = code; paintSecretField(mode);
+    if(mode === 'unknown'){ showLoginErr(t('err_not_found')); return; }
+    if(mode === 'closed'){  showLoginErr(t('err_need_act')); return; }
+    if(mode === 'legacy'){
+      var phone = digits(secret);
+      if(!phone || phone.length < 6){ showLoginErr(t('err_bad_phone')); return; }
+      return legacyLogin(code, phone, remember);
     }
+    if(!secret){ showLoginErr(t('err_no_secret')); return; }
+    return accountLogin(code, secret, mode, remember);
+  }).catch(function(err){
+    console.error(err);
+    showLoginErr(t('err_server'));
+  }).then(function(){ loginBusy(false); });
+}
+
+/* الدخول القديم (كود + تليفون) — للفترة الانتقالية بس */
+function legacyLogin(code, phone, remember){
+  return sb('drivers?id=eq.'+encodeURIComponent(code)+'&select=*').then(function(rows){
+    if(!rows || !rows.length){ showLoginErr(t('err_not_found')); return; }
     var d = rows[0];
     var storedPhone  = digits(d.sim).replace(/^965/,'');
     var enteredPhone = phone.replace(/^965/,'');
@@ -1373,20 +1555,91 @@ function doLogin(){
     return flyBlocked(d.id).then(function(bl){
       if(bl){ showLoginErr(t('err_blocked')); return; }
       DRIVER = d;
-      if($('inpRemember').checked){
-        localStorage.setItem(SK_SESSION, JSON.stringify({id:d.id, phone:enteredPhone}));
-      }else{
-        localStorage.removeItem(SK_SESSION);
-      }
+      if(remember) localStorage.setItem(SK_SESSION, JSON.stringify({id:d.id, phone:enteredPhone}));
+      else localStorage.removeItem(SK_SESSION);
       enterApp(false);
+      setTimeout(function(){ try{ toast(t('legacy_banner'), 'info'); }catch(e){} }, 1800);
     });
-  }).catch(function(err){
-    console.error(err);
-    showLoginErr(t('err_server'));
-  }).then(function(){
-    btn.disabled=false;
-    btn.innerHTML='<i class="ti ti-login-2"></i> <span>'+t('login_btn')+'</span>';
   });
+}
+
+/* الدخول بالحساب الحقيقي */
+function accountLogin(code, secret, mode, remember){
+  var email = code.toLowerCase()+'@'+FLY_EMAIL_DOMAIN;
+  return gotrue('POST', 'token?grant_type=password', { email:email, password:secret }).then(function(r){
+    if(!r.ok){
+      if(r.status === 400 || r.status === 401){ showLoginErr(t(mode === 'activate' ? 'err_bad_act' : 'err_bad_pin')); return; }
+      throw new Error('auth '+r.status);
+    }
+    var s = flyAuthSave(r.json, remember);
+    return flyRpc('fly_me', {}, s.access_token).then(function(me){
+      if(!me || me.driver_id !== code){ flyAuthClear(); showLoginErr(t('err_need_act')); return; }
+      if(!me.pin_set){
+        PENDING_AUTH = { id:code, act:secret, remember:remember };
+        showSetPin();
+        return;
+      }
+      return finishAccountLogin(code, remember);
+    });
+  });
+}
+function finishAccountLogin(code, remember){
+  return Promise.all([sb('drivers?id=eq.'+encodeURIComponent(code)+'&select=*'), flyBlocked(code)]).then(function(res){
+    if(res[1]){ flyAuthClear(); hideSetPin(); showLoginErr(t('err_blocked')); return; }
+    var rows = res[0];
+    if(!rows || !rows.length){ flyAuthClear(); hideSetPin(); showLoginErr(t('err_not_found')); return; }
+    DRIVER = rows[0];
+    if(remember) localStorage.setItem(SK_SESSION, JSON.stringify({id:DRIVER.id, auth:1}));
+    else localStorage.removeItem(SK_SESSION);
+    PENDING_AUTH = null;
+    hideSetPin();
+    $('inpPhone').value = '';
+    enterApp(false);
+  });
+}
+
+/* ---------- اختيار الرقم السري (أول دخول) ---------- */
+function showSetPin(){
+  $('loginCard').classList.add('hide');
+  $('setPinCard').classList.remove('hide');
+  $('setPinErr').classList.add('hide');
+  $('inpPin1').value = ''; $('inpPin2').value = '';
+  setTimeout(function(){ $('inpPin1').focus(); }, 50);
+}
+function hideSetPin(){
+  $('setPinCard').classList.add('hide');
+  $('loginCard').classList.remove('hide');
+}
+function setPinErr(m){ $('setPinErrTxt').textContent = m; $('setPinErr').classList.remove('hide'); }
+function weakPin(p){
+  if(/^(\d)\1+$/.test(p)) return true;
+  return '01234567890123456789'.indexOf(p) >= 0 || '98765432109876543210'.indexOf(p) >= 0;
+}
+function doSetPin(){
+  $('setPinErr').classList.add('hide');
+  var p1 = $('inpPin1').value.trim(), p2 = $('inpPin2').value.trim();
+  if(!PENDING_AUTH){ hideSetPin(); showLoginErr(t('err_session_gone')); return; }
+  if(!/^\d+$/.test(p1)){ setPinErr(t('setpin_digits')); return; }
+  if(p1.length < 6){ setPinErr(t('setpin_short')); return; }
+  if(weakPin(p1)){ setPinErr(t('setpin_weak')); return; }
+  if(p1 !== p2){ setPinErr(t('setpin_nomatch')); return; }
+  if(p1 === PENDING_AUTH.act){ setPinErr(t('setpin_same')); return; }
+
+  var btn = $('setPinBtn'); btn.disabled = true;
+  var p = PENDING_AUTH;
+  flyAuthValid().then(function(s){
+    if(!s) throw new Error('gone');
+    return gotrue('PUT', 'user', { password:p1 }, s.access_token).then(function(r){
+      if(!r.ok) throw new Error(r.json && (r.json.msg || r.json.message) || ('auth '+r.status));
+      return flyRpc('fly_pin_set', {}, s.access_token);
+    });
+  }).then(function(){
+    return finishAccountLogin(p.id, p.remember);
+  }).catch(function(e){
+    console.error(e);
+    if(String(e.message) === 'gone'){ PENDING_AUTH = null; hideSetPin(); showLoginErr(t('err_session_gone')); return; }
+    setPinErr(t('err_server'));
+  }).then(function(){ btn.disabled = false; });
 }
 
 /* إيقاف حساب سائق من الإدارة (جدول fly_blocks) */
@@ -1394,15 +1647,18 @@ function flyBlocked(id){
   return sb('fly_blocks?driver_id=eq.'+encodeURIComponent(id)+'&select=driver_id')
     .then(function(r){ return !!(r && r.length); }).catch(function(){ return false; });
 }
-function forceBlockedOut(){
+function forceBlockedOut(msgKey){
   try{ stopLiveTracking(); }catch(e){}
   try{ dropPushSubscription(); }catch(e){}
+  flyAuthClear();
   localStorage.removeItem(SK_SESSION);
   localStorage.removeItem(SK_CACHE);
   DRIVER=null; CLOCKINS=[]; DEDUCTIONS=[]; SCHEDULES=[]; NOTIFS=[];
+  LOGIN_MODE=null; LOGIN_MODE_FOR='';
   $('appScreen').classList.add('hide');
   $('loginScreen').classList.remove('hide');
-  showLoginErr(t('err_blocked'));
+  hideSetPin();
+  showLoginErr(t(msgKey || 'err_blocked'));
   window.scrollTo(0,0);
 }
 function tryAutoLogin(){
@@ -1425,13 +1681,22 @@ function tryAutoLogin(){
     shownFromCache = true;
   }
 
-  Promise.all([sb('drivers?id=eq.'+encodeURIComponent(sess.id)+'&select=*'), flyBlocked(sess.id)]).then(function(res){
+  /* التحقق من الهوية:
+     - جلسة حساب حقيقي: لازم التوكن يتجدد، وإلا يطلع
+     - جلسة قديمة (تليفون): تفضل بس لو الكود لسه مالوش حساب متفعّل والفترة الانتقالية شغالة */
+  var idCheck = sess.auth
+    ? flyAuthValid().then(function(s){ return s ? 'ok' : 'gone'; })
+    : fetchLoginMode(sess.id).then(function(m){ return (m === 'pin' || m === 'closed') ? 'gone' : 'ok'; });
+
+  Promise.all([sb('drivers?id=eq.'+encodeURIComponent(sess.id)+'&select=*'), flyBlocked(sess.id), idCheck]).then(function(res){
     var rows=res[0];
     if(res[1]){ forceBlockedOut(); return; }
+    if(res[2] === 'gone'){ forceBlockedOut('err_session_gone'); return; }
     if(rows && rows.length){
       DRIVER = rows[0];
       if(!shownFromCache){ enterApp(false); }
       else { renderAppBar(); refreshAll(); }
+      if(!sess.auth) setTimeout(function(){ try{ toast(t('legacy_banner'), 'info'); }catch(e){} }, 2500);
     }else if(!shownFromCache){
       $('loginScreen').classList.remove('hide');
     }
@@ -1448,12 +1713,15 @@ function logout(){
   if(!confirm(t('logout_confirm'))) return;
   stopLiveTracking();
   try{ dropPushSubscription(); }catch(e){}
+  flyAuthClear();
+  LOGIN_MODE=null; LOGIN_MODE_FOR=''; PENDING_AUTH=null;
   localStorage.removeItem(SK_SESSION);
   localStorage.removeItem(SK_CACHE);
   DRIVER=null; CLOCKINS=[]; DEDUCTIONS=[]; SCHEDULES=[]; NOTIFS=[];
   $('appScreen').classList.add('hide');
   $('loginScreen').classList.remove('hide');
   $('inpPhone').value='';
+  paintSecretField(null); hideSetPin();
   window.scrollTo(0,0);
 }
 
@@ -2897,6 +3165,8 @@ window.addEventListener('DOMContentLoaded',function(){
   });
   var ic=$('inpCode');
   if(ic) ic.addEventListener('input',function(e){ e.target.value=e.target.value.toUpperCase(); });
+  if(ic) ic.addEventListener('input', onCodeTyped);
+  ['inpPin1','inpPin2'].forEach(function(id){ var e=$(id); if(e) e.addEventListener('keydown',function(ev){ if(ev.key==='Enter') doSetPin(); }); });
 });
 
 /* وضع المعاينة — افتح الرابط مع ?demo */

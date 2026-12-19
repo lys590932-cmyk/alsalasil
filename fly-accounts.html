@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="UTF-8">
+<script src="auth-guard.js" data-roles="admin"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حسابات FLY — السلاسل</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--navy:#0f3a52;--blue:#1c5878;--teal:#0d9488;--gold:#c29449;--bg:#f1f5f9;--line:#e2e8f0;--mut:#64748b}
+body{font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:#0f172a;min-height:100vh}
+header{background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;padding:18px 20px;border-bottom:4px solid var(--gold)}
+header h1{font-size:19px;font-weight:900}
+header p{font-size:12px;opacity:.8;margin-top:3px}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.st{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.st b{display:block;font-size:22px;font-weight:900;color:var(--navy)}
+.st span{font-size:11.5px;color:var(--mut);font-weight:700}
+.bar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.bar input{flex:1;min-width:180px;padding:10px 12px;border:2px solid var(--line);border-radius:11px;font:600 14px Cairo}
+.bar select{padding:10px;border:2px solid var(--line);border-radius:11px;font:600 13px Cairo;background:#fff}
+table{width:100%;background:#fff;border-collapse:collapse;border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+th{background:#f8fafc;font-size:12px;color:var(--mut);text-align:right;padding:10px;font-weight:800}
+td{padding:10px;border-top:1px solid var(--line);font-size:13.5px;vertical-align:middle}
+td .id{font-weight:900;color:var(--navy);direction:ltr;display:inline-block}
+td .sub{font-size:11.5px;color:var(--mut)}
+.pill{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11.5px;font-weight:800}
+.p-on{background:#dcfce7;color:#166534}.p-wait{background:#fef3c7;color:#92400e}.p-none{background:#f1f5f9;color:#475569}.p-off{background:#fee2e2;color:#991b1b}
+button{font:800 12.5px Cairo;border:none;border-radius:10px;padding:8px 12px;cursor:pointer}
+.b-main{background:var(--teal);color:#fff}.b-ghost{background:#f1f5f9;color:#334155}.b-red{background:#fee2e2;color:#991b1b}
+button:disabled{opacity:.5;cursor:wait}
+.msg{padding:12px;border-radius:12px;margin-bottom:12px;font-size:13px;display:none}
+.msg.on{display:block}.msg.err{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+.ov{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.ov.on{display:flex}
+.md{background:#fff;border-radius:18px;max-width:420px;width:100%;padding:22px;text-align:center}
+.md h3{font-size:16px;color:var(--navy);margin-bottom:6px}
+.md .code{font-size:40px;font-weight:900;letter-spacing:8px;color:var(--teal);direction:ltr;margin:14px 0;font-family:monospace}
+.md textarea{width:100%;height:120px;border:2px solid var(--line);border-radius:12px;padding:10px;font:600 13px Cairo;resize:none;margin:8px 0}
+.md .row{display:flex;gap:8px;justify-content:center;margin-top:6px}
+.md .note{font-size:11.5px;color:var(--mut);line-height:1.8}
+@media(max-width:640px){.stats{grid-template-columns:repeat(2,1fr)} td:nth-child(3),th:nth-child(3){display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🔑 حسابات سواقين FLY</h1>
+  <p>طلّع كود تفعيل للسواق — بيدخل بيه مرة واحدة ويختار رقمه السري. الصفحة مابتبعتش أي رسالة لحد.</p>
+</header>
+<div class="wrap">
+  <div class="msg err" id="err"></div>
+  <div class="stats">
+    <div class="st"><b id="sAll">—</b><span>كل السواقين</span></div>
+    <div class="st"><b id="sOn">—</b><span>متفعّل</span></div>
+    <div class="st"><b id="sWait">—</b><span>مستني تفعيل</span></div>
+    <div class="st"><b id="sNone">—</b><span>مالوش حساب</span></div>
+  </div>
+  <div class="bar">
+    <input id="q" placeholder="دوّر بالكود أو الاسم…">
+    <select id="f">
+      <option value="">الكل</option><option value="none">مالوش حساب</option>
+      <option value="wait">مستني تفعيل</option><option value="on">متفعّل</option>
+    </select>
+    <button class="b-ghost" onclick="load()">تحديث</button>
+  </div>
+  <table>
+    <thead><tr><th>السواق</th><th>الحالة</th><th>آخر دخول</th><th></th></tr></thead>
+    <tbody id="rows"><tr><td colspan="4" style="text-align:center;color:#64748b">بيحمّل…</td></tr></tbody>
+  </table>
+</div>
+
+<div class="ov" id="ov">
+  <div class="md">
+    <h3 id="mdTitle"></h3>
+    <div class="code" id="mdCode"></div>
+    <div class="note">الكود ده بيظهر مرة واحدة بس. ابعته للسواق بنفسك.<br>لو طلّعت كود جديد بعد كده، القديم يبطل وأي جهاز داخل بيطلع.</div>
+    <textarea id="mdText" readonly></textarea>
+    <div class="row">
+      <button class="b-main" onclick="copyMsg()">نسخ الرسالة</button>
+      <button class="b-ghost" onclick="closeMd()">قفل</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var FN_URL = 'https://pqpowedqewjgkrzvmgyv.supabase.co/functions/v1/fly-accounts';
+var SB_KEY = 'sb_publishable_EX532ME5SLrt26Gp3YkRXQ_rt9-oaRT';
+var STORE  = 'sb-pqpowedqewjgkrzvmgyv-auth-token';
+var FLY_URL = 'https://lys590932-cmyk.github.io/alsalasil/';
+var DATA = [];
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function showErr(m){ $('err').textContent = m; $('err').classList.add('on'); }
+function token(){ try{ return JSON.parse(localStorage.getItem(STORE)||'null').access_token; }catch(e){ return null; } }
+
+function call(body){
+  return fetch(FN_URL, { method:'POST',
+    headers:{ 'Content-Type':'application/json', apikey:SB_KEY, Authorization:'Bearer '+token() },
+    body:JSON.stringify(body)
+  }).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){
+    if(!r.ok) throw new Error(j.error || ('HTTP '+r.status));
+    return j;
+  }); });
+}
+function stateOf(d){
+  if(!d.account) return 'none';
+  return d.account.pin_set_at ? 'on' : 'wait';
+}
+function fmt(ts){
+  if(!ts) return '—';
+  var d = new Date(ts);
+  return d.toLocaleDateString('ar-EG',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+}
+function render(){
+  var q = $('q').value.trim().toLowerCase(), f = $('f').value;
+  var c = {on:0, wait:0, none:0};
+  DATA.forEach(function(d){ c[stateOf(d)]++; });
+  $('sAll').textContent = DATA.length; $('sOn').textContent = c.on; $('sWait').textContent = c.wait; $('sNone').textContent = c.none;
+  var list = DATA.filter(function(d){
+    if(f && stateOf(d) !== f) return false;
+    return !q || d.id.toLowerCase().indexOf(q) >= 0 || String(d.name||'').toLowerCase().indexOf(q) >= 0;
+  });
+  if(!list.length){ $('rows').innerHTML = '<tr><td colspan="4" style="text-align:center;color:#64748b">مفيش نتايج</td></tr>'; return; }
+  $('rows').innerHTML = list.map(function(d){
+    var s = stateOf(d);
+    var pill = d.blocked ? '<span class="pill p-off">موقوف من FLY</span>'
+      : s==='on' ? '<span class="pill p-on">متفعّل</span>'
+      : s==='wait' ? '<span class="pill p-wait">مستني تفعيل</span>'
+      : '<span class="pill p-none">مالوش حساب</span>';
+    var main = s==='none' ? 'طلّع كود' : 'كود جديد';
+    return '<tr><td><span class="id">'+esc(d.id)+'</span><div class="sub">'+esc(d.name)+'</div></td>'+
+      '<td>'+pill+(s==='wait'?'<div class="sub">اتطلع '+fmt(d.account.issued_at)+'</div>':'')+'</td>'+
+      '<td class="sub">'+fmt(d.account && d.account.last_login_at)+'</td>'+
+      '<td style="white-space:nowrap"><button class="b-main" onclick="issue(\''+esc(d.id)+'\',this)">'+main+'</button> '+
+      (d.account ? '<button class="b-red" onclick="revoke(\''+esc(d.id)+'\',this)">قفل</button>' : '')+'</td></tr>';
+  }).join('');
+}
+function load(){
+  $('err').classList.remove('on');
+  return call({action:'list'}).then(function(j){ DATA = j.drivers || []; render(); })
+    .catch(function(e){ showErr('مقدرتش أجيب القائمة: '+e.message); $('rows').innerHTML=''; });
+}
+function issue(id, btn){
+  var d = DATA.find(function(x){ return x.id===id; });
+  if(d && d.account && !confirm('تطلّع كود جديد لـ '+id+'؟\nالرقم السري القديم هيبطل وأي جهاز داخل هيطلع.')) return;
+  btn.disabled = true;
+  call({action:'issue', driver_id:id}).then(function(j){
+    $('mdTitle').textContent = 'كود تفعيل '+j.driver_id+' — '+(j.name||'');
+    $('mdCode').textContent = j.code;
+    $('mdText').value =
+      'أهلاً '+(j.name||'')+' 👋\n'+
+      'حسابك على تطبيق FLY جاهز:\n'+
+      '• افتح: '+FLY_URL+'\n'+
+      '• كود الموظف: '+j.driver_id+'\n'+
+      '• كود التفعيل: '+j.code+'\n'+
+      'بعد أول دخول التطبيق هيطلب منك تختار رقم سري خاص بيك — ماتقولوش لحد.';
+    $('ov').classList.add('on');
+    return load();
+  }).catch(function(e){ showErr(id+': '+e.message); })
+    .then(function(){ btn.disabled = false; });
+}
+function revoke(id, btn){
+  if(!confirm('تقفل حساب '+id+'؟\nمش هيقدر يدخل FLY لحد ما تطلّعله كود جديد.')) return;
+  btn.disabled = true;
+  call({action:'revoke', driver_id:id}).then(load)
+    .catch(function(e){ showErr(id+': '+e.message); })
+    .then(function(){ btn.disabled = false; });
+}
+function copyMsg(){
+  var t = $('mdText'); t.select();
+  (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject())
+    .catch(function(){ document.execCommand('copy'); });
+}
+function closeMd(){ $('ov').classList.remove('on'); $('mdCode').textContent=''; $('mdText').value=''; }
+$('q').addEventListener('input', render);
+$('f').addEventListener('change', render);
+AUTH_GUARD.ready.then(load);
+</script>
+</body>
+</html>
