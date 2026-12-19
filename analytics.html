@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analytics — شركة السلاسل</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --navy:#0f3a52; --navy2:#1c5878; --gold:#c29449;
+    --bg:#f1f5f9; --surface:#fff; --text:#0f172a; --muted:#64748b;
+    --border:#e2e8f0; --light:#f8fafc; --cream:#fdf6e9;
+    --green:#059669; --green-bg:#dcfce7;
+    --red:#dc2626; --red-bg:#fee2e2;
+    --amber:#d97706; --amber-bg:#fef3c7;
+    --blue:#2563eb; --blue-bg:#dbeafe;
+    --purple:#7c3aed; --purple-bg:#ede9fe;
+    --teal:#0d9488; --teal-bg:#ccfbf1;
+    --pink:#db2777; --pink-bg:#fce7f3;
+    --indigo:#4f46e5; --indigo-bg:#e0e7ff;
+  }
+  body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+  .topbar{background:linear-gradient(135deg,#0f3a52,#1c5878);color:#fff;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;border-bottom:4px solid var(--gold);position:sticky;top:0;z-index:100;flex-wrap:wrap;gap:10px}
+  .topbar h1{font-size:22px;font-weight:900;display:flex;align-items:center;gap:10px}
+  .topbar .sub{font-size:12px;color:#e2e8f0;margin-top:2px}
+  .topbar .actions{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{padding:9px 16px;border:none;border-radius:8px;font-family:'Cairo';font-weight:800;cursor:pointer;font-size:12px;display:inline-flex;align-items:center;gap:6px;transition:all 0.2s}
+  .btn-primary{background:var(--gold);color:#fff}
+  .btn-primary:hover{background:#a67a35}
+  .btn-secondary{background:rgba(255,255,255,0.15);color:#fff}
+  .btn-secondary:hover{background:rgba(255,255,255,0.25)}
+
+  .filter-bar{background:#fff;padding:12px 24px;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+  .filter-bar label{font-size:13px;font-weight:800;color:var(--navy)}
+  .filter-bar select{padding:8px 14px;border:2px solid var(--border);border-radius:8px;font-family:'Cairo';font-weight:700;font-size:13px}
+
+  .container{padding:20px 24px}
+  .section{margin-bottom:24px}
+  .section-title{font-size:16px;font-weight:900;color:var(--navy);margin-bottom:12px;padding:8px 0;border-bottom:3px solid var(--gold);display:flex;align-items:center;gap:8px}
+
+  .kpi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:20px}
+  .kpi{background:#fff;border-radius:12px;padding:16px;border:1px solid var(--border);border-right:5px solid var(--kpi-color);transition:all 0.2s;position:relative;overflow:hidden}
+  .kpi:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,0.1)}
+  .kpi-label{font-size:11px;color:var(--muted);font-weight:700;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.3px}
+  .kpi-value{font-size:26px;font-weight:900;color:var(--kpi-color);line-height:1;margin-bottom:6px}
+  .kpi-change{font-size:11px;font-weight:800;display:flex;align-items:center;gap:4px}
+  .kpi-change.up{color:var(--green)}
+  .kpi-change.down{color:var(--red)}
+
+  .charts-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .charts-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .chart-card{background:#fff;border-radius:14px;padding:18px;border:1px solid var(--border);box-shadow:0 2px 8px rgba(0,0,0,0.04)}
+  .chart-card.wide{grid-column:1/-1}
+  .chart-title{font-size:14px;font-weight:900;color:var(--navy);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+  .chart-title small{font-size:10px;color:var(--muted);font-weight:600}
+  .chart-container{position:relative;height:280px}
+  .chart-container.tall{height:360px}
+  .chart-container.short{height:220px}
+
+  .data-table{width:100%;border-collapse:collapse;font-size:12px}
+  .data-table th{background:var(--navy);color:#fff;padding:8px;text-align:right;font-weight:800}
+  .data-table td{padding:8px;border-bottom:1px solid var(--border);text-align:right;font-weight:600}
+  .data-table tr:nth-child(even) td{background:var(--light)}
+  .data-table .medal{font-size:16px}
+  .data-table .money{color:var(--green);font-weight:800}
+  .data-table .money-red{color:var(--red);font-weight:800}
+  .data-table .badge{display:inline-block;padding:2px 8px;border-radius:8px;font-size:10px;font-weight:800}
+  .badge-green{background:var(--green-bg);color:var(--green)}
+  .badge-red{background:var(--red-bg);color:var(--red)}
+  .badge-amber{background:var(--amber-bg);color:var(--amber)}
+
+  .insight-box{background:linear-gradient(135deg,#fdf6e9,#faf3e0);border-radius:12px;padding:16px 18px;margin-bottom:20px;border-right:5px solid var(--gold);display:flex;gap:14px;align-items:start}
+  .insight-icon{background:var(--gold);color:#fff;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+  .insight-title{font-weight:900;color:var(--navy);margin-bottom:6px;font-size:14px}
+  .insight-text{color:var(--text);font-size:12px;line-height:1.6}
+
+  .forecast-card{background:linear-gradient(135deg,#0f3a52,#1c5878);color:#fff;border-radius:14px;padding:20px;margin-bottom:16px}
+  .forecast-card h3{font-size:16px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .forecast-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.15);font-size:13px}
+  .forecast-row:last-child{border-bottom:none;font-weight:900;color:var(--gold)}
+
+  @media(max-width:1200px){.kpi-grid{grid-template-columns:repeat(3,1fr)}.charts-grid,.charts-grid-3{grid-template-columns:1fr}}
+  @media(max-width:600px){.kpi-grid{grid-template-columns:repeat(2,1fr)}.kpi-value{font-size:20px}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <h1>📊 Analytics — لوحة التحليلات الشاملة</h1>
+    <div class="sub">Business Intelligence Dashboard · شركة السلاسل</div>
+  </div>
+  <div class="actions">
+    <button class="btn btn-secondary" onclick="window.location.href='السلاسل_نظام_ادارة_السائقين_28.html'"><i class="ti ti-arrow-right"></i> ARK</button>
+    <button class="btn btn-primary" onclick="manualRefresh()" title="تحديث من ARK"><i class="ti ti-refresh"></i> تحديث</button>
+    <button class="btn btn-primary" onclick="document.getElementById('excelInput').click()"><i class="ti ti-upload"></i> 📥 استيراد Excel</button>
+    <input type="file" id="excelInput" accept=".xlsx,.xls" style="display:none" onchange="importExcel(event)">
+    <button class="btn btn-primary" onclick="downloadTemplate()"><i class="ti ti-download"></i> 📊 تحميل النموذج</button>
+    <button class="btn btn-primary" onclick="window.print()"><i class="ti ti-printer"></i> طباعة</button>
+  </div>
+</div>
+
+<div class="filter-bar">
+  <label>📅 الشهر:</label>
+  <select id="monthSelect" onchange="renderAll()">
+    <option value="04">أبريل 2026</option>
+    <option value="05">مايو 2026</option>
+    <option value="06">يونيو 2026</option>
+    <option value="07" selected>🔴 يوليو 2026 (الشهر الحالي)</option>
+  </select>
+  <label>🔍 المقارنة:</label>
+  <select id="compareSelect" onchange="renderAll()">
+    <option value="prev" selected>مقارنة بالشهر السابق</option>
+    <option value="none">بدون مقارنة</option>
+  </select>
+  <span style="margin-right:auto;font-size:11px;color:var(--muted);font-weight:700">
+    <span style="color:#059669">🟢 تحديث تلقائي من ARK</span> &nbsp;·&nbsp;
+    <span id="lastSync">آخر تحديث: الآن</span> &nbsp;·&nbsp;
+    <span style="color:#dc2626">يوليو* = شهر جاري</span>
+  </span>
+</div>
+
+<div class="container">
+
+  <!-- ═══════════ SMART INSIGHT ═══════════ -->
+  <div class="insight-box">
+    <div class="insight-icon">💡</div>
+    <div>
+      <div class="insight-title">توصية ذكية / Smart Insight</div>
+      <div class="insight-text" id="smartInsight">جاري التحليل...</div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SECTION 1: KPIs ═══════════ -->
+  <div class="section">
+    <div class="section-title"><i class="ti ti-chart-line"></i> المؤشرات الرئيسية / Key Performance Indicators</div>
+    <div class="kpi-grid" id="kpiGrid"></div>
+  </div>
+
+  <!-- ═══════════ SECTION 2: Financial Charts ═══════════ -->
+  <div class="section">
+    <div class="section-title"><i class="ti ti-cash"></i> التحليل المالي / Financial Analysis</div>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">📈 الإيرادات والمصروفات الشهرية <small>Revenue vs Expenses</small></div>
+        <div class="chart-container"><canvas id="revenueChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">🥧 توزيع الإيرادات على الشركاء <small>Revenue by Partner</small></div>
+        <div class="chart-container"><canvas id="partnerChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">💸 توزيع المصروفات <small>Expenses Breakdown</small></div>
+        <div class="chart-container"><canvas id="expensesChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">📊 صافي الربح شهرياً <small>Monthly Net Profit</small></div>
+        <div class="chart-container"><canvas id="profitChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SECTION 3: DETAILED EXPENSES ═══════════ -->
+  <div class="section">
+    <div class="section-title"><i class="ti ti-receipt"></i> تحليل المصاريف التفصيلي / Detailed Expenses Analysis</div>
+    <div class="charts-grid">
+      <div class="chart-card wide">
+        <div class="chart-title">📊 تطور المصاريف عبر الأشهر <small>Expenses Evolution Over Months</small></div>
+        <div class="chart-container tall"><canvas id="expenseEvolutionChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">💰 نسبة المصاريف من الإيرادات <small>Expenses % of Revenue</small></div>
+        <div class="chart-container"><canvas id="expensePctChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">⛽ تكلفة الوقود التفصيلية <small>Fuel Cost Details</small></div>
+        <div class="chart-container"><canvas id="fuelChart"></canvas></div>
+      </div>
+    </div>
+    <div class="chart-card wide" style="margin-top:16px">
+      <div class="chart-title">📋 تفصيل مصاريف الشهر <small>Monthly Expense Details</small></div>
+      <table class="data-table" id="expenseTable"></table>
+    </div>
+  </div>
+
+  <!-- ═══════════ SECTION 4: FLEET ANALYSIS ═══════════ -->
+  <div class="section">
+    <div class="section-title"><i class="ti ti-car"></i> تحليل الأسطول / Fleet Analysis</div>
+    <div class="charts-grid-3">
+      <div class="chart-card">
+        <div class="chart-title">🚗 استخدام الأسطول <small>Fleet Utilization</small></div>
+        <div class="chart-container"><canvas id="fleetUtilChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">🔧 تكاليف الصيانة <small>Maintenance Costs</small></div>
+        <div class="chart-container"><canvas id="maintenanceChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">⛽ استهلاك الوقود/سائق <small>Fuel Consumption per Driver</small></div>
+        <div class="chart-container"><canvas id="fuelPerDriverChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SECTION 5: HR ANALYSIS ═══════════ -->
+  <div class="section">
+    <div class="section-title"><i class="ti ti-users-group"></i> تحليل الموارد البشرية / HR Analysis</div>
+    <div class="charts-grid-3">
+      <div class="chart-card">
+        <div class="chart-title">🌍 توزيع الجنسيات <small>Nationality Distribution</small></div>
+        <div class="chart-container"><canvas id="nationalityChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">👥 توزيع السائقين على المنصات <small>Drivers by Platform</small></div>
+        <div class="chart-container"><canvas id="driversDistChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">📅 معدل الحضور <small>Attendance Rate</small></div>
+        <div class="chart-container"><canvas id="attendanceChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SECTION 6: DRIVERS PERFORMANCE ═══════════ -->
+  <div class="section">
+    <div class="section-title"><i class="ti ti-trophy"></i> أداء السائقين / Drivers Performance</div>
+    <div class="charts-grid">
+      <div class="chart-card wide">
+        <div class="chart-title">🏆 أفضل 10 سائقين — عدد الطلبات <small>Top 10 Drivers by Orders</small></div>
+        <div class="chart-container tall"><canvas id="topDriversChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">📊 متوسط الطلبات يومياً <small>Avg Orders per Day</small></div>
+        <div class="chart-container"><canvas id="ordersPerDayChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">💰 الإيراد لكل سائق <small>Revenue per Driver</small></div>
+        <div class="chart-container"><canvas id="revenuePerDriverChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SECTION 7: OPERATIONS ═══════════ -->
+  <div class="section">
+    <div class="section-title"><i class="ti ti-package"></i> العمليات / Operations</div>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">📦 الطلبات الشهرية <small>Monthly Orders</small></div>
+        <div class="chart-container"><canvas id="ordersChart"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">⚠️ المخالفات والغرامات <small>Violations & Fines</small></div>
+        <div class="chart-container"><canvas id="violationsChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SECTION 8: FORECASTING ═══════════ -->
+  <div class="section">
+    <div class="section-title"><i class="ti ti-crystal-ball"></i> التوقعات المالية / Financial Forecasting</div>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">🔮 توقعات الإيرادات (3 أشهر قادمة) <small>Revenue Forecast (Next 3 Months)</small></div>
+        <div class="chart-container tall"><canvas id="forecastChart"></canvas></div>
+      </div>
+      <div class="forecast-card">
+        <h3>📅 التوقعات للأشهر القادمة / Next Months</h3>
+        <div id="forecastList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════ SECTION 9: RANKING TABLE ═══════════ -->
+  <div class="section">
+    <div class="section-title"><i class="ti ti-table"></i> ترتيب الأداء التفصيلي / Performance Ranking</div>
+    <div class="chart-card wide">
+      <table class="data-table" id="rankingTable">
+        <thead>
+          <tr>
+            <th>الترتيب</th>
+            <th>السائق</th>
+            <th>المنصة</th>
+            <th>الطلبات</th>
+            <th>الإيراد (د.ك)</th>
+            <th>طلبات/يوم</th>
+            <th>التقييم</th>
+          </tr>
+        </thead>
+        <tbody id="rankingBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════
+// DATA — Based on actual Al-Salasil analytics (Apr/May/Jun 2026)
+// ═══════════════════════════════════════════════════════════════════
+
+const DATA = {
+  monthly: {
+    '04': { revenue: 12200, expenses: 3377, salaries: 7200, orders: 5400, drivers: 24 },
+    '05': { revenue: 13458, expenses: 4440, salaries: 7865, orders: 6081, drivers: 26 },
+    '06': { revenue: 13526, expenses: 5800, salaries: 6260, orders: 7760, drivers: 41 },
+    '07': { revenue: 0, expenses: 0, salaries: 0, orders: 0, drivers: 0, estimate: true, noData: true },
+  },
+
+  partners: {
+    '04': [{name:'Keeta', value:4200, color:'#059669'}, {name:'Caboria', value:4200, color:'#2563eb'}, {name:'HOMY', value:3800, color:'#d97706'}],
+    '05': [{name:'Keeta', value:4830, color:'#059669'}, {name:'Caboria', value:4428, color:'#2563eb'}, {name:'HOMY', value:4200, color:'#d97706'}],
+    '06': [{name:'Keeta', value:5032, color:'#059669'}, {name:'Caboria', value:4428, color:'#2563eb'}, {name:'HOMY', value:4066, color:'#d97706'}],
+    '07': [{name:'Keeta', value:0, color:'#059669'}, {name:'Caboria', value:0, color:'#2563eb'}, {name:'HOMY', value:0, color:'#d97706'}],
+  },
+
+  expenses: {
+    '04': [
+      {name:'وقود', value:1630, color:'#dc2626', pct:48.3},
+      {name:'صيانة', value:357, color:'#f59e0b', pct:10.6},
+      {name:'إقامات', value:200, color:'#7c3aed', pct:5.9},
+      {name:'إيجار', value:930, color:'#0891b2', pct:27.5},
+      {name:'مخالفات', value:180, color:'#e11d48', pct:5.3},
+      {name:'أخرى', value:80, color:'#64748b', pct:2.4},
+    ],
+    '05': [
+      {name:'وقود', value:2280, color:'#dc2626', pct:51.4},
+      {name:'صيانة', value:380, color:'#f59e0b', pct:8.6},
+      {name:'إقامات', value:550, color:'#7c3aed', pct:12.4},
+      {name:'إيجار', value:930, color:'#0891b2', pct:20.9},
+      {name:'مخالفات', value:210, color:'#e11d48', pct:4.7},
+      {name:'أخرى', value:90, color:'#64748b', pct:2.0},
+    ],
+    '06': [
+      {name:'وقود', value:2604, color:'#dc2626', pct:44.9},
+      {name:'صيانة', value:471, color:'#f59e0b', pct:8.1},
+      {name:'إقامات', value:1220, color:'#7c3aed', pct:21.0},
+      {name:'إيجار', value:930, color:'#0891b2', pct:16.0},
+      {name:'مخالفات', value:445, color:'#e11d48', pct:7.7},
+      {name:'أخرى', value:129.5, color:'#64748b', pct:2.2},
+    ],
+    '07': [
+      {name:'وقود', value:0, color:'#dc2626', pct:0},
+      {name:'صيانة', value:0, color:'#f59e0b', pct:0},
+      {name:'إقامات', value:0, color:'#7c3aed', pct:0},
+      {name:'إيجار', value:0, color:'#0891b2', pct:0},
+      {name:'مخالفات', value:0, color:'#e11d48', pct:0},
+      {name:'أخرى', value:0, color:'#64748b', pct:0},
+    ],
+  },
+
+  drivers: [
+    {name:'Kumar Raj', platform:'كيتا', orders:379, revenue:405.56, perDay:12.6, days:30, color:'#059669'},
+    {name:'Ali Hashmat', platform:'كيتا', orders:384, revenue:401.21, perDay:12.8, days:30, color:'#059669'},
+    {name:'Nath Sawruv', platform:'كيتا', orders:354, revenue:375.52, perDay:11.8, days:30, color:'#059669'},
+    {name:'Alam Shabir', platform:'كيتا', orders:362, revenue:374.86, perDay:12.1, days:30, color:'#059669'},
+    {name:'Akpah Daniel', platform:'كيتا', orders:348, revenue:373.38, perDay:11.6, days:30, color:'#059669'},
+    {name:'مايك ايكيزي', platform:'هومي', orders:279, revenue:405.65, perDay:10.0, days:28, color:'#d97706'},
+    {name:'Chaudhary Nishan', platform:'كيتا', orders:365, revenue:371.21, perDay:12.2, days:30, color:'#059669'},
+    {name:'ساسامون', platform:'هومي', orders:274, revenue:348.45, perDay:9.8, days:28, color:'#d97706'},
+    {name:'بريمس اوجوزي', platform:'كابوريا', orders:358, revenue:447.50, perDay:12.0, days:30, color:'#2563eb'},
+    {name:'كلاشديب سينغ', platform:'كابوريا', orders:360, revenue:450.00, perDay:12.0, days:30, color:'#2563eb'},
+    {name:'Chijioke', platform:'كيتا', orders:351, revenue:369.76, perDay:11.7, days:30, color:'#059669'},
+    {name:'محمود كمال', platform:'هومي', orders:244, revenue:327.08, perDay:9.0, days:27, color:'#d97706'},
+    {name:'ارون حسيني', platform:'هومي', orders:243, revenue:355.48, perDay:8.7, days:28, color:'#d97706'},
+    {name:'Oteng Mark', platform:'كيتا', orders:346, revenue:366.17, perDay:11.5, days:30, color:'#059669'},
+    {name:'Rathod Vishnu', platform:'كيتا', orders:360, revenue:365.49, perDay:12.0, days:30, color:'#059669'},
+  ],
+
+  violations: { '04': 180, '05': 210, '06': 445, '07': 0 },
+
+  nationalities: [
+    {name:'الهند / India', value:15, color:'#059669'},
+    {name:'باكستان / Pakistan', value:6, color:'#2563eb'},
+    {name:'بنغلاديش / Bangladesh', value:9, color:'#d97706'},
+    {name:'نيجيريا / Nigeria', value:6, color:'#7c3aed'},
+    {name:'مصر / Egypt', value:3, color:'#e11d48'},
+    {name:'سيريلانكا / Sri Lanka', value:2, color:'#0891b2'},
+  ],
+
+  fleet: {
+    total: 41,
+    active: 38,
+    inMaintenance: 2,
+    outOfService: 1,
+    fuelPerDriver: 63.5, // KD/month
+    maintenancePerDriver: 11.5,
+    utilization: 92.7, // %
+  },
+
+  attendance: {
+    presentRate: 94.5,
+    lateRate: 3.2,
+    absentRate: 2.3,
+  },
+};
+
+// ═══════════════════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════════════════
+
+let charts = {};
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+function getMonth() { return document.getElementById('monthSelect').value; }
+function getPrev(m) { const map = {'07':'06','06':'05','05':'04','04':'04'}; return map[m] || '04'; }
+function fmtKD(n) { return (n||0).toLocaleString('en-US'); }
+function pct(cur, prev) { if (!prev) return 0; return ((cur - prev) / prev * 100).toFixed(1); }
+
+// ═══════════════════════════════════════════════════════════════════
+// SMART INSIGHT
+// ═══════════════════════════════════════════════════════════════════
+
+function updateInsight() {
+  const m = getMonth();
+  const d = DATA.monthly[m];
+  const net = d.revenue - d.expenses - d.salaries;
+  const margin = ((net / d.revenue) * 100).toFixed(1);
+  const fuelPct = DATA.expenses[m].find(e => e.name === 'وقود').pct;
+  const violations = DATA.violations[m];
+
+  let insight = '';
+  if (fuelPct > 45) {
+    insight = `⛽ <strong>الوقود يشكل ${fuelPct}% من مصاريفك!</strong> — الأعلى بين البنود. ننصح بمراجعة استهلاك السيارات والتفاوض مع محطة وقود على خصم بالجملة. توفير 10% = <span style="color:#059669;font-weight:900">${(DATA.expenses[m].find(e=>e.name==='وقود').value*0.1).toFixed(0)} د.ك</span> شهرياً.`;
+  } else if (violations > 400) {
+    insight = `🚨 <strong>المخالفات هذا الشهر: ${violations} د.ك!</strong> — رقم مرتفع جداً. اعمل تحقيق فوري + كل سائق يدفع مخالفته. توفير محتمل: <span style="color:#059669;font-weight:900">${violations} د.ك بالكامل</span>.`;
+  } else if (margin < 10) {
+    insight = `📊 <strong>هامش الربح ${margin}%</strong> — أقل من المستهدف (10%). ركز على تقليل المصاريف التشغيلية أو زيادة الأسعار مع الشركاء.`;
+  } else {
+    insight = `✅ <strong>الأداء ممتاز!</strong> — هامش الربح ${margin}%، والمصاريف تحت السيطرة. استمر بنفس الأداء وفكر في التوسع في عقود B2B جديدة.`;
+  }
+  // حالة الشهر الجاري (يوليو)
+  if (m === '07') {
+    if (d.noData) {
+      insight = `🔴 <strong>لا توجد بيانات ليوليو في ARK بعد.</strong> افتح ARK → المحاسبة → أضف إيرادات ومصاريف يوليو، وسيتم تحديث هذه اللوحة تلقائياً (نفس بيانات ARK).`;
+    } else if (d.fromARK) {
+      insight = `🟢 <strong>بيانات يوليو حقيقية من ARK</strong> (تُقرأ مباشرة من نظام المحاسبة). الأرقام تتحدث تلقائياً كلما أضفت في ARK.<br><br>` + insight;
+    }
+  }
+  document.getElementById('smartInsight').innerHTML = insight;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// KPI
+// ═══════════════════════════════════════════════════════════════════
+
+function renderKPIs() {
+  const m = getMonth();
+  const p = getPrev(m);
+  const d = DATA.monthly[m];
+  const dp = DATA.monthly[p];
+  const net = d.revenue - d.expenses - d.salaries;
+  const prevNet = dp.revenue - dp.expenses - dp.salaries;
+  const margin = ((net / d.revenue) * 100).toFixed(1);
+  const prevMargin = ((prevNet / dp.revenue) * 100).toFixed(1);
+
+  const kpis = [
+    {label:'إجمالي الإيرادات', value:fmtKD(d.revenue)+' د.ك', color:'var(--green)', change:pct(d.revenue, dp.revenue), up:d.revenue>dp.revenue},
+    {label:'صافي الربح', value:fmtKD(net.toFixed(0))+' د.ك', color:net>=0?'var(--green)':'var(--red)', change:pct(net, prevNet), up:net>prevNet},
+    {label:'هامش الربح', value:margin+'%', color:'var(--purple)', change:(margin-prevMargin).toFixed(1), up:margin>prevMargin, isPct:true},
+    {label:'الطلبات', value:fmtKD(d.orders), color:'var(--blue)', change:pct(d.orders, dp.orders), up:d.orders>dp.orders},
+    {label:'السائقين', value:d.drivers, color:'var(--amber)', change:d.drivers-dp.drivers, up:d.drivers>dp.drivers, isCount:true},
+    {label:'المخالفات', value:fmtKD(DATA.violations[m])+' د.ك', color:'var(--red)', change:pct(DATA.violations[m], DATA.violations[p]), up:DATA.violations[m]<DATA.violations[p]},
+  ];
+
+  const html = kpis.map(k => {
+    const arrow = k.up ? '▲' : '▼';
+    const suffix = k.isCount ? '' : (k.isPct ? '%' : '%');
+    return `<div class="kpi" style="--kpi-color:${k.color}">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <div class="kpi-change ${k.up?'up':'down'}">${arrow} ${Math.abs(k.change)}${suffix}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('kpiGrid').innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// FINANCIAL CHARTS
+// ═══════════════════════════════════════════════════════════════════
+
+function renderRevenueChart() {
+  destroyChart('revenue');
+  const ctx = document.getElementById('revenueChart');
+  charts.revenue = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['أبريل', 'مايو', 'يونيو', 'يوليو*'],
+      datasets: [
+        {label:'الإيرادات', data:[DATA.monthly['04'].revenue, DATA.monthly['05'].revenue, DATA.monthly['06'].revenue, DATA.monthly['07'].revenue], backgroundColor:'#059669', borderRadius:6},
+        {label:'المصروفات', data:[DATA.monthly['04'].expenses+DATA.monthly['04'].salaries, DATA.monthly['05'].expenses+DATA.monthly['05'].salaries, DATA.monthly['06'].expenses+DATA.monthly['06'].salaries, DATA.monthly['07'].expenses+DATA.monthly['07'].salaries], backgroundColor:'#dc2626', borderRadius:6},
+      ]
+    },
+    options: {responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'top'}}, scales:{y:{beginAtZero:true, ticks:{callback:v=>fmtKD(v)}}}}
+  });
+}
+
+function renderPartnerChart() {
+  destroyChart('partner');
+  const partners = DATA.partners[getMonth()];
+  charts.partner = new Chart(document.getElementById('partnerChart'), {
+    type: 'doughnut',
+    data: {labels:partners.map(p=>p.name), datasets:[{data:partners.map(p=>p.value), backgroundColor:partners.map(p=>p.color), borderWidth:3, borderColor:'#fff'}]},
+    options: {responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'right'}}}
+  });
+}
+
+function renderExpensesChart() {
+  destroyChart('expenses');
+  const exps = DATA.expenses[getMonth()];
+  charts.expenses = new Chart(document.getElementById('expensesChart'), {
+    type: 'pie',
+    data: {labels:exps.map(e=>e.name), datasets:[{data:exps.map(e=>e.value), backgroundColor:exps.map(e=>e.color), borderWidth:2, borderColor:'#fff'}]},
+    options: {responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'right'}}}
+  });
+}
+
+function renderProfitChart() {
+  destroyChart('profit');
+  const profits = ['04','05','06','07'].map(m => {
+    const d = DATA.monthly[m];
+    return d.revenue - d.expenses - d.salaries;
+  });
+  charts.profit = new Chart(document.getElementById('profitChart'), {
+    type: 'line',
+    data: {labels:['أبريل','مايو','يونيو','يوليو*'], datasets:[{label:'صافي الربح', data:profits, borderColor:'#c29449', backgroundColor:'rgba(194,148,73,0.15)', fill:true, tension:0.4, borderWidth:3, pointRadius:6, pointBackgroundColor:'#c29449'}]},
+    options: {responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}}
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// DETAILED EXPENSES CHARTS
+// ═══════════════════════════════════════════════════════════════════
+
+function renderExpenseEvolution() {
+  destroyChart('expenseEvolution');
+  const categories = ['وقود', 'صيانة', 'إقامات', 'إيجار', 'مخالفات', 'أخرى'];
+  const colors = ['#dc2626', '#f59e0b', '#7c3aed', '#0891b2', '#e11d48', '#64748b'];
+
+  const datasets = categories.map((cat, i) => ({
+    label: cat,
+    data: ['04','05','06','07'].map(m => DATA.expenses[m].find(e => e.name === cat).value),
+    borderColor: colors[i],
+    backgroundColor: colors[i] + '20',
+    tension: 0.4,
+    borderWidth: 2.5,
+    pointRadius: 5,
+  }));
+
+  charts.expenseEvolution = new Chart(document.getElementById('expenseEvolutionChart'), {
+    type: 'line',
+    data: {labels:['أبريل', 'مايو', 'يونيو', 'يوليو*'], datasets},
+    options: {responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'top'}}, scales:{y:{beginAtZero:true, ticks:{callback:v=>fmtKD(v)+' د.ك'}}}}
+  });
+}
+
+function renderExpensePct() {
+  destroyChart('expensePct');
+  const m = getMonth();
+  const d = DATA.monthly[m];
+  const total = d.expenses + d.salaries;
+  const pctFuel = (DATA.expenses[m].find(e=>e.name==='وقود').value / d.revenue * 100).toFixed(1);
+  const pctSalaries = (d.salaries / d.revenue * 100).toFixed(1);
+  const pctOther = ((d.expenses - DATA.expenses[m].find(e=>e.name==='وقود').value) / d.revenue * 100).toFixed(1);
+  const pctProfit = ((d.revenue - total) / d.revenue * 100).toFixed(1);
+
+  charts.expensePct = new Chart(document.getElementById('expensePctChart'), {
+    type: 'doughnut',
+    data: {
+      labels: [`وقود (${pctFuel}%)`, `رواتب (${pctSalaries}%)`, `مصاريف أخرى (${pctOther}%)`, `ربح (${pctProfit}%)`],
+      datasets: [{data:[pctFuel, pctSalaries, pctOther, pctProfit], backgroundColor:['#dc2626','#d97706','#f59e0b','#059669'], borderWidth:2, borderColor:'#fff'}]
+    },
+    options: {responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}}
+  });
+}
+
+function renderFuelChart() {
+  destroyChart('fuel');
+  const data = ['04','05','06','07'].map(m => DATA.expenses[m].find(e=>e.name==='وقود').value);
+  charts.fuel = new Chart(document.getElementById('fuelChart'), {
+    type: 'bar',
+    data: {labels:['أبريل', 'مايو', 'يونيو', 'يوليو*'], datasets:[{label:'الوقود', data, backgroundColor:['#f59e0b','#f59e0b','#dc2626','#dc2626'], borderRadius:6}]},
+    options: {responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}}
+  });
+}
+
+function renderExpenseTable() {
+  const m = getMonth();
+  const exps = DATA.expenses[m];
+  const total = exps.reduce((s,e)=>s+e.value, 0);
+  const html = `
+    <thead>
+      <tr>
+        <th>البند</th>
+        <th>القيمة (د.ك)</th>
+        <th>النسبة</th>
+        <th>الشهر السابق</th>
+        <th>التغيير</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${exps.map(e => {
+        const prev = DATA.expenses[getPrev(m)].find(pe => pe.name === e.name);
+        const change = pct(e.value, prev.value);
+        const up = e.value > prev.value;
+        return `<tr>
+          <td><span class="badge" style="background:${e.color}20;color:${e.color}">${e.name}</span></td>
+          <td class="money-red">${e.value.toFixed(1)}</td>
+          <td>${e.pct}%</td>
+          <td>${prev.value.toFixed(1)}</td>
+          <td class="${up?'money-red':'money'}">${up?'▲':'▼'} ${Math.abs(change)}%</td>
+        </tr>`;
+      }).join('')}
+      <tr style="background:var(--navy);color:#fff;font-weight:900">
+        <td>إجمالي المصاريف التشغيلية</td>
+        <td>${total.toFixed(1)}</td>
+        <td>100%</td>
+        <td colspan="2">-</td>
+      </tr>
+    </tbody>`;
+  document.getElementById('expenseTable').innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// FLEET
+// ═══════════════════════════════════════════════════════════════════
+
+function renderFleetUtil() {
+  destroyChart('fleetUtil');
+  const f = DATA.fleet;
+  charts.fleetUtil = new Chart(document.getElementById('fleetUtilChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['نشطة', 'في الصيانة', 'خارج الخدمة'],
+      datasets: [{data:[f.active, f.inMaintenance, f.outOfService], backgroundColor:['#059669','#f59e0b','#dc2626'], borderWidth:3, borderColor:'#fff'}]
+    },
+    options: {responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}, title:{display:true, text:`${f.utilization}% استخدام`, font:{size:14, weight:'bold'}}}}
+  });
+}
+
+function renderMaintenance() {
+  destroyChart('maintenance');
+  const data = ['04','05','06','07'].map(m => DATA.expenses[m].find(e=>e.name==='صيانة').value);
+  charts.maintenance = new Chart(document.getElementById('maintenanceChart'), {
+    type: 'bar',
+    data: {labels:['أبريل', 'مايو', 'يونيو', 'يوليو*'], datasets:[{label:'الصيانة', data, backgroundColor:'#f59e0b', borderRadius:6}]},
+    options: {responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}}
+  });
+}
+
+function renderFuelPerDriver() {
+  destroyChart('fuelPerDriver');
+  const data = ['04','05','06','07'].map(m => {
+    const fuel = DATA.expenses[m].find(e=>e.name==='وقود').value;
+    return (fuel / DATA.monthly[m].drivers).toFixed(1);
+  });
+  charts.fuelPerDriver = new Chart(document.getElementById('fuelPerDriverChart'), {
+    type: 'line',
+    data: {labels:['أبريل', 'مايو', 'يونيو', 'يوليو*'], datasets:[{label:'وقود/سائق', data, borderColor:'#dc2626', backgroundColor:'rgba(220,38,38,0.15)', fill:true, tension:0.4, borderWidth:3, pointRadius:6}]},
+    options: {responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}}
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// HR
+// ═══════════════════════════════════════════════════════════════════
+
+function renderNationality() {
+  destroyChart('nationality');
+  charts.nationality = new Chart(document.getElementById('nationalityChart'), {
+    type: 'pie',
+    data: {labels:DATA.nationalities.map(n=>n.name), datasets:[{data:DATA.nationalities.map(n=>n.value), backgroundColor:DATA.nationalities.map(n=>n.color), borderWidth:2, borderColor:'#fff'}]},
+    options: {responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{font:{size:10}}}}}
+  });
+}
+
+function renderDriversDist() {
+  destroyChart('driversDist');
+  const dist = (DATA.driversDist && DATA.driversDist.length)
+    ? DATA.driversDist
+    : [{name:'كيتا (16)',value:16,color:'#059669'},{name:'هومي (13)',value:13,color:'#d97706'},{name:'كابوريا (11)',value:11,color:'#2563eb'}];
+  charts.driversDist = new Chart(document.getElementById('driversDistChart'), {
+    type: 'polarArea',
+    data: {labels:dist.map(d=>d.name), datasets:[{data:dist.map(d=>d.value), backgroundColor:dist.map(d=>d.color)}]},
+    options: {responsive:true, maintainAspectRatio:false}
+  });
+}
+
+function renderAttendance() {
+  destroyChart('attendance');
+  const a = DATA.attendance;
+  const titleTxt = a.noData ? 'لا توجد بيانات حضور لهذا الشهر' : `${a.presentRate}% حضور`;
+  charts.attendance = new Chart(document.getElementById('attendanceChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['حاضر', 'متأخر', 'غائب'],
+      datasets: [{data:[a.presentRate||0, a.lateRate||0, a.absentRate||0], backgroundColor:['#059669', '#f59e0b', '#dc2626'], borderWidth:3, borderColor:'#fff'}]
+    },
+    options: {responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}, title:{display:true, text:titleTxt, font:{size:13, weight:'bold'}}}}
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// DRIVERS PERFORMANCE
+// ═══════════════════════════════════════════════════════════════════
+
+function renderTopDrivers() {
+  destroyChart('topDrivers');
+  const top = DATA.drivers.slice(0,10).sort((a,b)=>b.orders-a.orders);
+  charts.topDrivers = new Chart(document.getElementById('topDriversChart'), {
+    type: 'bar',
+    data: {labels:top.map(d=>d.name), datasets:[{label:'عدد الطلبات', data:top.map(d=>d.orders), backgroundColor:top.map(d=>d.color), borderRadius:6}]},
+    options: {responsive:true, maintainAspectRatio:false, indexAxis:'y', plugins:{legend:{display:false}}}
+  });
+}
+
+function renderOrdersPerDay() {
+  destroyChart('ordersPerDay');
+  const top5 = DATA.drivers.slice(0,5);
+  charts.ordersPerDay = new Chart(document.getElementById('ordersPerDayChart'), {
+    type: 'radar',
+    data: {labels:top5.map(d=>d.name), datasets:[{label:'طلبات/يوم', data:top5.map(d=>d.perDay), borderColor:'#7c3aed', backgroundColor:'rgba(124,58,237,0.2)', pointBackgroundColor:'#7c3aed', borderWidth:2}]},
+    options: {responsive:true, maintainAspectRatio:false, scales:{r:{beginAtZero:true, max:15}}}
+  });
+}
+
+function renderRevenuePerDriver() {
+  destroyChart('revenuePerDriver');
+  const top5 = DATA.drivers.slice(0,5).sort((a,b)=>b.revenue-a.revenue);
+  charts.revenuePerDriver = new Chart(document.getElementById('revenuePerDriverChart'), {
+    type: 'bar',
+    data: {labels:top5.map(d=>d.name), datasets:[{label:'الإيراد (د.ك)', data:top5.map(d=>d.revenue), backgroundColor:top5.map(d=>d.color), borderRadius:6}]},
+    options: {responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}}
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// OPERATIONS
+// ═══════════════════════════════════════════════════════════════════
+
+function renderOrders() {
+  destroyChart('orders');
+  charts.orders = new Chart(document.getElementById('ordersChart'), {
+    type: 'line',
+    data: {labels:['أبريل','مايو','يونيو','يوليو*'], datasets:[{label:'الطلبات', data:[DATA.monthly['04'].orders, DATA.monthly['05'].orders, DATA.monthly['06'].orders, DATA.monthly['07'].orders], borderColor:'#2563eb', backgroundColor:'rgba(37,99,235,0.15)', fill:true, tension:0.4, borderWidth:3, pointRadius:6}]},
+    options: {responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}}
+  });
+}
+
+function renderViolations() {
+  destroyChart('violations');
+  // اقرأ من نظام المخالفات (sl_vio2) لكل شهر، مع fallback للقيم المعروفة
+  const fallback = {'04':180, '05':210, '06':445, '07':0};
+  const data = ['04','05','06','07'].map(m => {
+    const fromSys = getARKViolations(m);
+    return (fromSys !== null) ? Math.round(fromSys) : (DATA.violations[m] || fallback[m] || 0);
+  });
+  charts.violations = new Chart(document.getElementById('violationsChart'), {
+    type: 'bar',
+    data: {labels:['أبريل', 'مايو', 'يونيو', 'يوليو*'], datasets:[{label:'المخالفات (د.ك)', data, backgroundColor:['#f59e0b','#f59e0b','#dc2626','#b91c1c'], borderRadius:6}]},
+    options: {responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}}
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// FORECASTING
+// ═══════════════════════════════════════════════════════════════════
+
+function renderForecast() {
+  destroyChart('forecast');
+  // Historical — لو يوليو ما فيهوش بيانات فعلية، نبني التوقع من يونيو
+  const julHasData = DATA.monthly['07'].revenue > 0;
+  const hist = ['04','05','06','07'].map(m => DATA.monthly[m].revenue);
+  const baseIdx = julHasData ? 3 : 2;         // نقطة الانطلاق للتوقع
+  const base = hist[baseIdx];
+  const growth = (hist[baseIdx] - hist[baseIdx-1]) / hist[baseIdx-1];
+  const forecastMonths = julHasData ? ['أغسطس', 'سبتمبر', 'أكتوبر'] : ['يوليو', 'أغسطس', 'سبتمبر'];
+  const forecasts = [];
+  let last = base;
+  for (let i = 0; i < 3; i++) {
+    last = last * (1 + growth);
+    forecasts.push(Math.round(last));
+  }
+
+  // للرسم: لو يوليو فاضي نعرضه كنقطة توقع
+  const histForChart = julHasData ? hist : ['04','05','06'].map(m => DATA.monthly[m].revenue);
+  const actualData = julHasData ? [...hist, null, null, null] : [...histForChart, null, null, null, null];
+  const forecastData = julHasData ? [null, null, null, hist[3], ...forecasts] : [null, null, base, ...forecasts];
+  const chartLabels = julHasData
+    ? ['أبريل', 'مايو', 'يونيو', 'يوليو*', 'أغسطس (توقع)', 'سبتمبر (توقع)', 'أكتوبر (توقع)']
+    : ['أبريل', 'مايو', 'يونيو', 'يوليو (توقع)', 'أغسطس (توقع)', 'سبتمبر (توقع)'];
+
+  charts.forecast = new Chart(document.getElementById('forecastChart'), {
+    type: 'line',
+    data: {
+      labels: chartLabels,
+      datasets: [
+        {label:'الإيرادات الفعلية', data:actualData, borderColor:'#059669', backgroundColor:'rgba(5,150,105,0.15)', fill:true, tension:0.4, borderWidth:3, pointRadius:6},
+        {label:'التوقعات', data:forecastData, borderColor:'#c29449', backgroundColor:'rgba(194,148,73,0.15)', fill:true, tension:0.4, borderWidth:3, borderDash:[6,3], pointRadius:6, pointStyle:'triangle'},
+      ]
+    },
+    options: {responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'top'}}, scales:{y:{beginAtZero:true, ticks:{callback:v=>fmtKD(v)}}}}
+  });
+
+  // Forecast list
+  const html = `
+    <div class="forecast-row"><span>📅 ${forecastMonths[0]} 2026</span><span>${fmtKD(forecasts[0])} د.ك</span></div>
+    <div class="forecast-row"><span>📅 ${forecastMonths[1]} 2026</span><span>${fmtKD(forecasts[1])} د.ك</span></div>
+    <div class="forecast-row"><span>📅 ${forecastMonths[2]} 2026</span><span>${fmtKD(forecasts[2])} د.ك</span></div>
+    <div class="forecast-row"><span>🎯 نمو متوقع</span><span>${(growth*100).toFixed(1)}% شهرياً</span></div>
+    <div class="forecast-row"><span>💰 إيراد الربع القادم</span><span>${fmtKD(forecasts[0]+forecasts[1]+forecasts[2])} د.ك</span></div>
+  `;
+  document.getElementById('forecastList').innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// RANKING TABLE
+// ═══════════════════════════════════════════════════════════════════
+
+function renderRankingTable() {
+  const rows = DATA.drivers.slice(0,15).sort((a,b)=>b.revenue-a.revenue);
+  const html = rows.map((d,i) => {
+    const medal = i===0?'🥇':(i===1?'🥈':(i===2?'🥉':(i+1)));
+    const platClass = d.platform==='كيتا'?'badge-green':(d.platform==='كابوريا'?'badge-amber':'badge-red');
+    const rating = d.perDay>=11?'🌟 ممتاز':(d.perDay>=8?'✅ جيد':'⚠️ يحتاج تطوير');
+    const ratingClass = d.perDay>=11?'badge-green':(d.perDay>=8?'badge-green':'badge-amber');
+    return `<tr>
+      <td class="medal">${medal}</td>
+      <td>${d.name}</td>
+      <td><span class="badge ${platClass}">${d.platform}</span></td>
+      <td>${d.orders}</td>
+      <td class="money">${d.revenue.toFixed(2)}</td>
+      <td>${d.perDay}</td>
+      <td><span class="badge ${ratingClass}">${rating}</span></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('rankingBody').innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// RENDER ALL
+// ═══════════════════════════════════════════════════════════════════
+
+// ═══════════════════════════════════════════════════════════════════
+// قراءة بيانات يوليو الفعلية من ARK (نفس الـlocalStorage)
+// ═══════════════════════════════════════════════════════════════════
+let julyFromARK = false;
+function syncJulyFromARK() {
+  try {
+    const inc = JSON.parse(localStorage.getItem('sl_inc') || '[]');
+    const exp = JSON.parse(localStorage.getItem('sl_exp') || '[]');
+    const drv = JSON.parse(localStorage.getItem('sl_drv2') || localStorage.getItem('sl_drv') || '[]');
+    const PFX = '2026-07';
+    const inMon = (d) => String(d || '').indexOf(PFX) === 0;
+
+    const jInc = inc.filter(x => inMon(x.date));
+    const jExp = exp.filter(x => inMon(x.date));
+
+    // canonical expense categories (must match expense-evolution chart)
+    const canon = [
+      {name:'وقود',   cats:['fuel'],                 color:'#dc2626'},
+      {name:'صيانة',  cats:['maintenance'],          color:'#f59e0b'},
+      {name:'إقامات', cats:['residency'],            color:'#7c3aed'},
+      {name:'إيجار',  cats:['rent'],                 color:'#0891b2'},
+      {name:'مخالفات',cats:['violations'],           color:'#e11d48'},
+      {name:'أخرى',   cats:['insurance','admin','other'], color:'#64748b'},
+    ];
+
+    if (jInc.length === 0 && jExp.length === 0) {
+      // لا توجد بيانات يوليو في ARK بعد
+      DATA.monthly['07'] = { revenue:0, expenses:0, salaries:0, orders:0, drivers: (drv.length||0), estimate:true, noData:true };
+      DATA.partners['07'] = [{name:'Keeta',value:0,color:'#059669'},{name:'Caboria',value:0,color:'#2563eb'},{name:'HOMY',value:0,color:'#d97706'}];
+      DATA.expenses['07'] = canon.map(c => ({name:c.name, value:0, color:c.color, pct:0}));
+      DATA.violations['07'] = 0;
+      julyFromARK = false;
+      return false;
+    }
+
+    const num = (v) => parseFloat(v) || 0;
+    const revenue  = jInc.reduce((s,x)=>s+num(x.amount), 0);
+    const salaries = jExp.filter(x=>x.category==='salaries').reduce((s,x)=>s+num(x.amount), 0);
+    const opExp    = jExp.filter(x=>x.category!=='salaries').reduce((s,x)=>s+num(x.amount), 0);
+    const violations = jExp.filter(x=>x.category==='violations').reduce((s,x)=>s+num(x.amount), 0);
+
+    DATA.monthly['07'] = {
+      revenue: Math.round(revenue),
+      expenses: Math.round(opExp),
+      salaries: Math.round(salaries),
+      orders: DATA.monthly['07'].orders || 0,
+      drivers: drv.length || DATA.monthly['07'].drivers || 0,
+      estimate: false, fromARK: true
+    };
+
+    // الشركاء (من مصدر الإيراد)
+    const srcMap = { keeta:{name:'Keeta',color:'#059669'}, caboria:{name:'Caboria',color:'#2563eb'}, homy:{name:'HOMY',color:'#d97706'}, imile:{name:'iMile',color:'#7c3aed'} };
+    const byS = {};
+    jInc.forEach(x => { const s = x.source || x.partner || 'other'; byS[s] = (byS[s]||0) + num(x.amount); });
+    const partnerArr = Object.keys(byS).map(s => { const m = srcMap[s] || {name:s, color:'#64748b'}; return {name:m.name, value:Math.round(byS[s]), color:m.color}; });
+    DATA.partners['07'] = partnerArr.length ? partnerArr : [{name:'Keeta',value:0,color:'#059669'}];
+
+    // المصاريف حسب الفئة (canonical 6)
+    const totalC = opExp;
+    DATA.expenses['07'] = canon.map(c => {
+      const val = jExp.filter(x => c.cats.indexOf(x.category) >= 0).reduce((s,x)=>s+num(x.amount), 0);
+      return { name:c.name, value:+val.toFixed(1), color:c.color, pct: totalC>0 ? +(val/totalC*100).toFixed(1) : 0 };
+    });
+
+    // المخالفات: نظام المخالفات (sl_vio2) أدق من فئة المصروفات
+    const vioFromSystem = getARKViolations('07');
+    DATA.violations['07'] = (vioFromSystem !== null) ? Math.round(vioFromSystem) : Math.round(violations);
+    julyFromARK = true;
+    return true;
+  } catch (e) {
+    console.error('syncJulyFromARK error:', e);
+    julyFromARK = false;
+    return false;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// قراءة الموارد البشرية + الأسطول من ARK (localStorage — نفس الموقع)
+// ═══════════════════════════════════════════════════════════════════
+const ARK_SUPA_URL = 'https://pqpowedqewjgkrzvmgyv.supabase.co';
+const ARK_SUPA_KEY = 'sb_publishable_EX532ME5SLrt26Gp3YkRXQ_rt9-oaRT';
+const NAT_COLORS = ['#059669','#2563eb','#d97706','#7c3aed','#e11d48','#0891b2','#f59e0b','#14b8a6','#ec4899','#6366f1','#84cc16','#f97316'];
+const PARTNER_MAP = { keeta:{name:'كيتا',color:'#059669'}, caboria:{name:'كابوريا',color:'#2563eb'}, homy:{name:'هومي',color:'#d97706'}, imile:{name:'iMile',color:'#7c3aed'} };
+let arkHasDrivers = false;
+
+function getARKDrivers() {
+  try { return JSON.parse(localStorage.getItem('sl_drv2') || localStorage.getItem('sl_drv') || '[]'); }
+  catch { return []; }
+}
+
+// 🚨 مخالفات شهر معيّن من نظام المخالفات في ARK (sl_vio2) — المصدر الصحيح
+function getARKViolations(monthKey) {
+  try {
+    const vios = JSON.parse(localStorage.getItem('sl_vio2') || '[]');
+    if (!Array.isArray(vios)) return null;
+    const pfx = '2026-' + monthKey;
+    const monthVios = vios.filter(v => String(v.date || '').indexOf(pfx) === 0);
+    if (monthVios.length === 0) return null; // لا بيانات لهذا الشهر
+    return monthVios.reduce((s, v) => s + (parseFloat(v.amount) || 0), 0);
+  } catch { return null; }
+}
+
+function syncHRFleetFromARK() {
+  const all = getARKDrivers();
+  const drv = all.filter(d => d.staff_type !== 'admin');
+  if (drv.length === 0) { arkHasDrivers = false; return false; }
+  arkHasDrivers = true;
+
+  // 🌍 الجنسيات (فعلي من ARK)
+  const natCount = {};
+  drv.forEach(d => { const n = String(d.nationality || 'غير محدد').trim() || 'غير محدد'; natCount[n] = (natCount[n] || 0) + 1; });
+  DATA.nationalities = Object.keys(natCount).sort((a,b)=>natCount[b]-natCount[a])
+    .map((n,i) => ({ name:n, value:natCount[n], color:NAT_COLORS[i % NAT_COLORS.length] }));
+
+  // 👥 توزيع السائقين على المنصات (فعلي)
+  const partCount = {};
+  drv.forEach(d => { const p = d.partner || 'other'; partCount[p] = (partCount[p] || 0) + 1; });
+  DATA.driversDist = Object.keys(partCount).sort((a,b)=>partCount[b]-partCount[a]).map(p => {
+    const m = PARTNER_MAP[p] || { name:(p==='other'?'غير محدد':p), color:'#64748b' };
+    return { name:`${m.name} (${partCount[p]})`, value:partCount[p], color:m.color };
+  });
+
+  // 🚗 الأسطول (سيارة/بدون سيارة)
+  const withCar = drv.filter(d => d.car && String(d.car).trim()).length;
+  const noCar = drv.length - withCar;
+  DATA.fleet = {
+    total: drv.length, active: withCar, inMaintenance: 0, outOfService: noCar,
+    utilization: drv.length ? +(withCar / drv.length * 100).toFixed(1) : 0
+  };
+  return true;
+}
+
+function syncAttendanceFromARK(monthKey) {
+  try {
+    const att = JSON.parse(localStorage.getItem('sl_att2') || '{}');
+    const pfx = '2026-' + monthKey;
+    let present = 0, late = 0, absent = 0;
+    Object.keys(att).forEach(k => {
+      const datePart = k.split('_')[1] || '';
+      if (datePart.indexOf(pfx) === 0) {
+        const st = att[k].status;
+        if (st === 'present') present++;
+        else if (st === 'late') late++;
+        else if (st === 'absent') absent++;
+      }
+    });
+    const total = present + late + absent;
+    if (total === 0) { DATA.attendance = { presentRate:0, lateRate:0, absentRate:0, noData:true }; return false; }
+    DATA.attendance = {
+      presentRate: +(present / total * 100).toFixed(1),
+      lateRate: +(late / total * 100).toFixed(1),
+      absentRate: +(absent / total * 100).toFixed(1)
+    };
+    return true;
+  } catch (e) { return false; }
+}
+
+// 🏆 طلبات السائقين من Supabase daily_reports (async)
+async function syncDriverOrdersFromARK(monthKey) {
+  try {
+    const from = '2026-' + monthKey + '-01';
+    const to = '2026-' + monthKey + '-31';
+    const url = ARK_SUPA_URL + '/rest/v1/daily_reports?report_date=gte.' + from + '&report_date=lte.' + to + '&limit=5000';
+    const r = await fetch(url, { headers: { apikey: ARK_SUPA_KEY, Authorization: 'Bearer ' + ARK_SUPA_KEY } });
+    if (!r.ok) return false;
+    const rows = await r.json();
+    if (!Array.isArray(rows) || rows.length === 0) return false;
+
+    const drv = getARKDrivers();
+    const byDrv = {};
+    rows.forEach(row => {
+      const id = row.driver_id;
+      if (!id) return;
+      if (!byDrv[id]) byDrv[id] = { orders:0, days:0, name: row.driver_name || id };
+      byDrv[id].orders += parseInt(row.orders_count) || 0;
+      byDrv[id].days += 1;
+    });
+
+    // إيراد كل شريك (من التحليل المالي) لتوزيعه على السائقين نسبةً لطلباتهم
+    const m = monthKey;
+    const partnerRev = {};
+    (DATA.partners[m] || []).forEach(p => {
+      const key = Object.keys(PARTNER_MAP).find(k => PARTNER_MAP[k].name === p.name || p.name.toLowerCase().includes(k));
+      partnerRev[key || p.name] = p.value;
+    });
+    // إجمالي طلبات كل شريك
+    const partnerOrders = {};
+    Object.keys(byDrv).forEach(id => {
+      const d = drv.find(x => x.id === id) || {};
+      const p = d.partner || 'other';
+      partnerOrders[p] = (partnerOrders[p] || 0) + byDrv[id].orders;
+    });
+
+    DATA.drivers = Object.keys(byDrv).map(id => {
+      const d = drv.find(x => x.id === id) || {};
+      const rec = byDrv[id];
+      const p = d.partner || 'other';
+      const pm = PARTNER_MAP[p] || { name:'—', color:'#64748b' };
+      // إيراد تقديري = (طلبات السائق / إجمالي طلبات الشريك) × إيراد الشريك
+      let revenue = 0;
+      if (partnerOrders[p] > 0 && partnerRev[p]) revenue = +(rec.orders / partnerOrders[p] * partnerRev[p]).toFixed(2);
+      return {
+        name: rec.name,
+        platform: pm.name,
+        orders: rec.orders,
+        revenue: revenue,
+        perDay: rec.days ? +(rec.orders / rec.days).toFixed(1) : 0,
+        days: rec.days,
+        color: pm.color
+      };
+    }).filter(x => x.orders > 0).sort((a,b) => b.orders - a.orders);
+
+    return DATA.drivers.length > 0;
+  } catch (e) { console.warn('syncDriverOrdersFromARK:', e); return false; }
+}
+
+function renderAll() {
+  syncJulyFromARK();
+  syncHRFleetFromARK();
+  syncAttendanceFromARK(getMonth());
+  // حدّث المخالفات لكل شهر من نظام المخالفات (sl_vio2)
+  ['04','05','06','07'].forEach(m => {
+    const v = getARKViolations(m);
+    if (v !== null) DATA.violations[m] = Math.round(v);
+  });
+  updateInsight();
+  renderKPIs();
+  renderRevenueChart();
+  renderPartnerChart();
+  renderExpensesChart();
+  renderProfitChart();
+  renderExpenseEvolution();
+  renderExpensePct();
+  renderFuelChart();
+  renderExpenseTable();
+  renderFleetUtil();
+  renderMaintenance();
+  renderFuelPerDriver();
+  renderNationality();
+  renderDriversDist();
+  renderAttendance();
+  renderTopDrivers();
+  renderOrdersPerDay();
+  renderRevenuePerDriver();
+  renderOrders();
+  renderViolations();
+  renderForecast();
+  renderRankingTable();
+
+  // طلبات السائقين الفعلية من ARK (Supabase daily_reports) — غير متزامن
+  syncDriverOrdersFromARK(getMonth()).then(ok => {
+    if (ok) {
+      renderTopDrivers();
+      renderOrdersPerDay();
+      renderRevenuePerDriver();
+      renderRankingTable();
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// IMPORT/EXPORT
+// ═══════════════════════════════════════════════════════════════════
+
+function importExcel(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const wb = XLSX.read(e.target.result, {type:'binary'});
+
+      // 1. Monthly Summary sheet
+      if (wb.Sheets['الملخص الشهري']) {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets['الملخص الشهري'], {header:1, range:3});
+        rows.forEach(r => {
+          const monthName = String(r[0]||'');
+          let key = null;
+          if (monthName.includes('أبريل')) key = '04';
+          else if (monthName.includes('مايو')) key = '05';
+          else if (monthName.includes('يونيو')) key = '06';
+          else if (monthName.includes('يوليو')) key = '07';
+          if (key && r[1] !== '' && r[1] != null) {
+            DATA.monthly[key] = {
+              revenue: Number(r[1])||0,
+              expenses: Number(r[2])||0,
+              salaries: Number(r[3])||0,
+              orders: Number(r[4])||0,
+              drivers: Number(r[5])||0,
+            };
+            DATA.violations[key] = Number(r[6])||0;
+          }
+        });
+      }
+
+      // 2. Partners sheet
+      if (wb.Sheets['الشركاء']) {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets['الشركاء'], {header:1, range:3});
+        const newPartners = {'04':[], '05':[], '06':[]};
+        rows.forEach(r => {
+          const monthName = String(r[0]||'');
+          let key = null;
+          if (monthName.includes('أبريل')) key = '04';
+          else if (monthName.includes('مايو')) key = '05';
+          else if (monthName.includes('يونيو')) key = '06';
+          else if (monthName.includes('يوليو')) key = '07';
+          if (key && r[1]) {
+            newPartners[key].push({name: r[1], value: Number(r[2])||0, color: r[3]||'#64748b'});
+          }
+        });
+        Object.keys(newPartners).forEach(k => {
+          if (newPartners[k].length > 0) DATA.partners[k] = newPartners[k];
+        });
+      }
+
+      // 3. Expenses sheet
+      if (wb.Sheets['المصروفات']) {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets['المصروفات'], {header:1, range:3});
+        const newExp = {'04':[], '05':[], '06':[]};
+        rows.forEach(r => {
+          const monthName = String(r[0]||'');
+          let key = null;
+          if (monthName.includes('أبريل')) key = '04';
+          else if (monthName.includes('مايو')) key = '05';
+          else if (monthName.includes('يونيو')) key = '06';
+          else if (monthName.includes('يوليو')) key = '07';
+          if (key && r[1]) {
+            newExp[key].push({name: r[1], value: Number(r[2])||0, color: r[3]||'#64748b', pct: 0});
+          }
+        });
+        Object.keys(newExp).forEach(k => {
+          if (newExp[k].length > 0) {
+            // Calculate percentages
+            const total = newExp[k].reduce((s,e)=>s+e.value, 0);
+            newExp[k].forEach(e => e.pct = total > 0 ? +(e.value/total*100).toFixed(1) : 0);
+            DATA.expenses[k] = newExp[k];
+          }
+        });
+      }
+
+      // 4. Drivers sheet
+      if (wb.Sheets['السائقين']) {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets['السائقين'], {header:1, range:3});
+        const newDrivers = [];
+        rows.forEach(r => {
+          if (r[0]) {
+            const platform = r[1] || 'كيتا';
+            const color = platform === 'كيتا' ? '#059669' : (platform === 'كابوريا' ? '#2563eb' : '#d97706');
+            newDrivers.push({
+              name: r[0],
+              platform: platform,
+              orders: Number(r[2])||0,
+              revenue: Number(r[3])||0,
+              perDay: Number(r[4])||0,
+              days: Number(r[5])||30,
+              color: color
+            });
+          }
+        });
+        if (newDrivers.length > 0) DATA.drivers = newDrivers;
+      }
+
+      // 5. Fleet & HR sheet
+      if (wb.Sheets['الأسطول والموارد']) {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets['الأسطول والموارد'], {header:1, range:3});
+        rows.forEach(r => {
+          if (!r[0]) return;
+          const key = r[0];
+          const val = Number(r[1])||0;
+          if (key === 'total') DATA.fleet.total = val;
+          else if (key === 'active') DATA.fleet.active = val;
+          else if (key === 'inMaintenance') DATA.fleet.inMaintenance = val;
+          else if (key === 'outOfService') DATA.fleet.outOfService = val;
+          else if (key === 'utilization') DATA.fleet.utilization = val;
+          else if (key === 'presentRate') DATA.attendance.presentRate = val;
+          else if (key === 'lateRate') DATA.attendance.lateRate = val;
+          else if (key === 'absentRate') DATA.attendance.absentRate = val;
+        });
+
+        // Nationalities (row 20+)
+        const newNats = [];
+        rows.forEach((r, i) => {
+          if (i > 15 && r[0] && r[1] != null && String(r[0]).length > 3 && !['total','active','inMaintenance','outOfService','utilization','presentRate','lateRate','absentRate'].includes(r[0])) {
+            newNats.push({name: r[0], value: Number(r[1])||0, color: r[2]||'#64748b'});
+          }
+        });
+        if (newNats.length > 0) DATA.nationalities = newNats;
+      }
+
+      alert('✅ تم استيراد البيانات بنجاح! الداشبورد سيتحدث الآن.');
+      renderAll();
+    } catch(err) {
+      alert('❌ خطأ في قراءة الملف: ' + err.message);
+      console.error(err);
+    }
+  };
+  reader.readAsBinaryString(file);
+}
+
+function downloadTemplate() {
+  // Open the template file
+  window.open('بيانات_Analytics.xlsx', '_blank');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// التحديث التلقائي — أي تغيير في ARK ينعكس على BI فوراً
+// ═══════════════════════════════════════════════════════════════════
+let _lastSnapshot = '';
+function arkSnapshot() {
+  // بصمة سريعة لبيانات ARK لاكتشاف أي تغيير
+  try {
+    return [
+      (localStorage.getItem('sl_inc')||'').length,
+      (localStorage.getItem('sl_exp')||'').length,
+      (localStorage.getItem('sl_vio2')||'').length,
+      (localStorage.getItem('sl_drv2')||'').length,
+      (localStorage.getItem('sl_att2')||'').length,
+    ].join('|');
+  } catch { return ''; }
+}
+
+function autoRefreshIfChanged() {
+  const snap = arkSnapshot();
+  if (snap !== _lastSnapshot) {
+    _lastSnapshot = snap;
+    renderAll();
+    const el = document.getElementById('lastSync');
+    if (el) el.textContent = 'آخر تحديث: ' + new Date().toLocaleTimeString('ar-KW');
+  }
+}
+
+// 1) تغيير localStorage من تبويب ARK آخر
+window.addEventListener('storage', (e) => {
+  if (e.key && (e.key.indexOf('sl_') === 0)) autoRefreshIfChanged();
+});
+// 2) الرجوع لتبويب Analytics
+document.addEventListener('visibilitychange', () => { if (!document.hidden) autoRefreshIfChanged(); });
+window.addEventListener('focus', autoRefreshIfChanged);
+// 3) فحص دوري كل 15 ثانية
+setInterval(autoRefreshIfChanged, 15000);
+
+function manualRefresh() {
+  _lastSnapshot = arkSnapshot();
+  renderAll();
+  const el = document.getElementById('lastSync');
+  if (el) el.textContent = 'آخر تحديث: ' + new Date().toLocaleTimeString('ar-KW');
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  _lastSnapshot = arkSnapshot();
+  renderAll();
+});
+</script>
+</body>
+</html>
