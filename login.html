@@ -224,7 +224,11 @@ body::after{
 <script>
 const SUPA_URL  = 'https://pqpowedqewjgkrzvmgyv.supabase.co';
 const SUPA_KEY  = 'sb_publishable_EX532ME5SLrt26Gp3YkRXQ_rt9-oaRT';
-const APP_PAGE  = 'السلاسل_نظام_ادارة_السائقين_28.html';
+/* ?next= بيرجّعك للصفحة اللي الحارس حوّلك منها — اسم ملف .html في نفس الفولدر بس (منع التحويل لمواقع برّه) */
+const APP_PAGE  = (() => {
+  const n = new URLSearchParams(location.search).get('next') || '';
+  return /^[\w\u0600-\u06FF.-]+\.html$/.test(n) && !n.startsWith('.') ? n : 'السلاسل_نظام_ادارة_السائقين_28.html';
+})();
 
 const $ = id => document.getElementById(id);
 const errBox = $('alert-err'), okBox = $('alert-ok');
