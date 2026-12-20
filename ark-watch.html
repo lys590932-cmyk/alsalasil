@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>متابعة كلود — شركة السلاسل</title>
+<script src="auth-guard.js"></script>
+<script src="sb-auth-fetch.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f4f7;--card:#fff;--ink:#0e2130;--mut:#6b7d8e;--line:#e1e7ed;--navy:#0f3a52;--gold:#c29449;
+  --ok:#12805a;--warn:#a96a08;--bad:#c2303c;--okbg:#e6f4ee;--warnbg:#fbf1dd;--badbg:#fbe9ea;--soft:#f6f8fa}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.6;padding:20px}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:900px;margin:0 auto}
+.hdr{background:linear-gradient(135deg,#0f3a52,#1c5878);color:#fff;padding:22px 26px;border-radius:16px;border-bottom:5px solid var(--gold);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.hdr h1{font-size:21px;font-weight:900} .hdr p{color:#dbe5ec;font-size:13px}
+.hdr .sp{flex:1}
+.btn{padding:9px 18px;border-radius:10px;border:0;background:var(--gold);color:#fff;font-weight:800;font-size:13px}
+.btn:hover{background:#a67a35} .btn:disabled{opacity:.6;cursor:wait}
+.btn.ghost{background:rgba(255,255,255,.14)}
+.meta{color:var(--mut);font-size:12.5px;margin:14px 4px 10px;display:flex;gap:14px;flex-wrap:wrap}
+.sum{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-size:15px;font-weight:600;margin-bottom:12px}
+.it{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:10px;border-inline-start:5px solid var(--mut)}
+.it.high{border-inline-start-color:var(--bad)} .it.medium{border-inline-start-color:var(--warn)} .it.low{border-inline-start-color:var(--ok)}
+.it h3{font-size:15px;font-weight:800;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.it p{margin-top:4px;color:#34495b}
+.act{margin-top:8px;background:var(--soft);border-radius:9px;padding:8px 12px;font-weight:700;font-size:13.5px}
+.act::before{content:"المطلوب: ";color:var(--gold)}
+.tag{font-size:11px;font-weight:800;padding:1px 9px;border-radius:20px;white-space:nowrap}
+.tag.high{background:var(--badbg);color:var(--bad)} .tag.medium{background:var(--warnbg);color:var(--warn)} .tag.low{background:var(--okbg);color:var(--ok)}
+.tag.area{background:var(--soft);color:var(--mut)}
+.who{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.who span{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:1px 9px;font-size:12px}
+.who small{color:var(--mut);direction:ltr;display:inline-block;margin-inline-start:4px}
+.empty,.err{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:30px;text-align:center;color:var(--mut)}
+.err{border-color:var(--bad);color:var(--bad);border-style:solid;background:var(--badbg);margin-bottom:12px;padding:14px}
+.note{color:var(--mut);font-size:12px;margin-top:16px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div><h1>متابعة كلود اليومية</h1><p>كلود بيقرا أرقام التشغيل ويطلّعلك اللي محتاج قرار</p></div>
+    <div class="sp"></div>
+    <button class="btn" id="run" hidden>حلّل دلوقتي</button>
+    <button class="btn ghost" id="rerun" hidden>أعد التحليل</button>
+  </div>
+  <div id="msg"></div>
+  <div class="meta" id="meta"></div>
+  <div id="out"><div class="empty">جاري التحميل…</div></div>
+  <p class="note">كلود بيقترح بس. أي خصم أو رسالة أو تعديل بيتعمل منك إنت من ARK.</p>
+</div>
+
+<script>
+(function(){
+'use strict';
+var SB_URL='https://pqpowedqewjgkrzvmgyv.supabase.co', SB_KEY='sb_publishable_EX532ME5SLrt26Gp3YkRXQ_rt9-oaRT', STORE='sb-pqpowedqewjgkrzvmgyv-auth-token';
+var AREAS={orders:'الطلبات',attendance:'الحضور',documents:'المستندات',fuel:'البنزين',vehicles:'العربيات',fines:'المخالفات',payroll:'الرواتب',requests:'الطلبات المعلّقة',data_quality:'جودة البيانات'};
+var SEV={high:'عاجل',medium:'الأسبوع ده',low:'للعلم'};
+var ERRS={no_api_key:'مفتاح كلود لسه مااتضافش في Supabase.',bad_api_key:'مفتاح كلود مش صحيح.',rate_limited:'كلود مشغول، جرّب بعد دقيقة.',admin_only:'التحليل الجديد للمدير بس.',forbidden:'حسابك مش مفعّل.',unauthorized:'الجلسة انتهت — سجّل دخولك تاني.',refused:'كلود رفض الطلب ده.',incomplete_output:'الرد ماكملش، جرّب تاني.',facts_failed:'فشل تجميع البيانات.',save_failed:'التحليل اتعمل بس ماتحفظش.'};
+var names={};
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function session(){ try{ var s=JSON.parse(localStorage.getItem(STORE)||'null'); return (s&&s.access_token)?s:null; }catch(e){ return null; } }
+/* التوكن بيخلص بعد ساعة — نجدّده قبل كل طلب لو قرب يخلص */
+function token(){
+  var s=session(); if(!s) return Promise.resolve(null);
+  if(s.expires_at && s.expires_at-60 > Date.now()/1000) return Promise.resolve(s.access_token);
+  if(!s.refresh_token) return Promise.resolve(null);
+  return fetch(SB_URL+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})})
+    .then(function(r){ return r.json().then(function(j){ if(!r.ok||!j.access_token) throw new Error('refresh'); if(!j.expires_at&&j.expires_in) j.expires_at=Math.floor(Date.now()/1000)+j.expires_in; localStorage.setItem(STORE,JSON.stringify(j)); return j.access_token; }); })
+    .catch(function(){ var again=session(); return (again&&again.expires_at-60>Date.now()/1000)?again.access_token:null; });
+}
+
+function call(payload){
+  return token().then(function(t){ if(!t) throw new Error('unauthorized'); return send(t,payload); });
+}
+function send(t,payload){
+  return fetch(SB_URL+'/functions/v1/ark-watch',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+t},body:JSON.stringify(payload)})
+    .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok){ var e=new Error(j.error||('HTTP '+r.status)); e.detail=j.message; throw e; } return j; }); });
+}
+function loadNames(){
+  return fetch(SB_URL+'/rest/v1/drivers?select=id,name',{headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}})
+    .then(function(r){ return r.ok?r.json():[]; }).then(function(rows){ rows.forEach(function(d){ names[d.id]=d.name; }); }).catch(function(){});
+}
+function showErr(e){ $('msg').innerHTML='<div class="err">'+esc(ERRS[e.message]||('حصل خطأ: '+e.message))+(e.detail?'<br><small>'+esc(e.detail)+'</small>':'')+'</div>'; }
+
+function render(rep){
+  if(!rep){ $('meta').textContent=''; $('out').innerHTML='<div class="empty">لسه مفيش تحليل. دوس «حلّل دلوقتي».</div>'; return; }
+  $('meta').innerHTML='<span>تحليل يوم '+esc(rep.day)+'</span><span>البيانات لحد '+esc(rep.as_of)+'</span><span>'+esc((rep.items||[]).length)+' بند</span>';
+  var order={high:0,medium:1,low:2};
+  var items=(rep.items||[]).slice().sort(function(a,b){ return (order[a.severity]||0)-(order[b.severity]||0); });
+  $('out').innerHTML=(rep.summary?'<div class="sum">'+esc(rep.summary)+'</div>':'')+items.map(function(it){
+    var who=(it.driver_ids||[]).map(function(id){ return '<span>'+esc(names[id]||id)+'<small>'+esc(id)+'</small></span>'; }).join('');
+    return '<div class="it '+esc(it.severity)+'"><h3><span class="tag '+esc(it.severity)+'">'+esc(SEV[it.severity]||it.severity)+'</span>'+esc(it.title)+'<span class="tag area">'+esc(AREAS[it.area]||it.area)+'</span></h3>'+
+      '<p>'+esc(it.detail)+'</p>'+(it.action?'<div class="act">'+esc(it.action)+'</div>':'')+(who?'<div class="who">'+who+'</div>':'')+'</div>';
+  }).join('');
+}
+function run(force){
+  var b=$('run'), r=$('rerun'); b.disabled=r.disabled=true; var old=b.textContent; b.textContent='كلود بيحلّل… (ممكن ياخد دقيقة)'; $('msg').innerHTML='';
+  call({action:'run',force:!!force}).then(function(j){ render(j.report); r.hidden=false; })
+    .catch(showErr).then(function(){ b.disabled=r.disabled=false; b.textContent=old; });
+}
+function start(){
+  var isAdmin=window.AUTH_GUARD&&window.AUTH_GUARD.role==='admin';
+  $('run').hidden=!isAdmin; $('run').onclick=function(){ run(false); };
+  $('rerun').onclick=function(){ if(confirm('إعادة التحليل بتستهلك رصيد من حساب كلود. تكمّل؟')) run(true); };
+  loadNames().then(function(){ return call({action:'get'}); }).then(function(j){ render(j.report); if(isAdmin&&j.report) $('rerun').hidden=false; })
+    .catch(function(e){ render(null); showErr(e); });
+}
+if(window.AUTH_GUARD&&window.AUTH_GUARD.ready) window.AUTH_GUARD.ready.then(start); else start();
+})();
+</script>
+</body>
+</html>
