@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>إدارة المستخدمين — شركة السلاسل</title>
+<script src="auth-guard.js" data-roles="admin"></script>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;font-family:'Cairo',sans-serif}
@@ -146,9 +147,26 @@
 <script>
 const SUPA_URL = 'https://pqpowedqewjgkrzvmgyv.supabase.co';
 const SUPA_KEY = 'sb_publishable_EX532ME5SLrt26Gp3YkRXQ_rt9-oaRT';
-const supabase = window.supabase.createClient(SUPA_URL, SUPA_KEY, {
+// اسمه sb مش supabase — "const supabase" كان بيتعارض مع window.supabase والصفحة كانت واقفة
+const sb = window.supabase.createClient(SUPA_URL, SUPA_KEY, {
   auth: { persistSession: true, autoRefreshToken: true }
 });
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let EMAILS = {};
+
+// إنشاء الحسابات وقراءة الإيميلات من دالة السيرفر staff-accounts (للمدير بس)
+async function staffFn(payload){
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) throw new Error('الجلسة انتهت — سجّل دخولك تاني');
+  const r = await fetch(SUPA_URL + '/functions/v1/staff-accounts', {
+    method: 'POST',
+    headers: { 'Content-Type':'application/json', apikey: SUPA_KEY, Authorization: 'Bearer ' + session.access_token },
+    body: JSON.stringify(payload)
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || j.message || ('HTTP ' + r.status));
+  return j;
+}
 
 const roleLabels = {
   admin:'المدير العام', accountant:'المحاسبة', hr:'الموارد البشرية',
@@ -159,10 +177,10 @@ let editingUserId = null;
 
 // Verify admin access on load
 (async () => {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (!session) { window.location.href = 'login.html'; return; }
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { window.location.href = 'login.html?next=users-admin.html'; return; }
 
-  const { data: profile } = await supabase.from('profiles').select('role, is_active').eq('id', session.user.id).single();
+  const { data: profile } = await sb.from('profiles').select('role, is_active').eq('id', session.user.id).single();
   if (!profile || profile.role !== 'admin') {
     alert('❌ هذه الصفحة للمدير العام فقط');
     window.location.href = 'السلاسل_نظام_ادارة_السائقين_28.html';
@@ -172,9 +190,11 @@ let editingUserId = null;
 })();
 
 async function loadUsers(){
-  const { data: users, error } = await supabase.from('profiles')
+  const { data: users, error } = await sb.from('profiles')
     .select('*').order('created_at', {ascending:false});
-  if (error) { console.error(error); return; }
+  if (error) { console.error(error); alert('مقدرتش أجيب المستخدمين: ' + error.message); return; }
+  try { EMAILS = (await staffFn({ action:'list' })).emails || {}; }
+  catch (e) { console.warn('emails:', e.message); }
 
   const stats = {total:users.length, admin:0, accountant:0, hr:0, operations:0};
   users.forEach(u => { if(stats[u.role] !== undefined) stats[u.role]++; });
@@ -191,26 +211,23 @@ async function loadUsers(){
   users.forEach(u => {
     const initials = (u.full_name_ar || u.full_name || '?').split(' ').map(s=>s[0]||'').slice(0,2).join('');
     const lastLogin = u.last_login_at ? new Date(u.last_login_at).toLocaleDateString('ar-EG') : '—';
-    const email = u.email || '—';
+    const email = EMAILS[u.id] || '—';
     const tr = document.createElement('tr');
     tr.innerHTML = `
-      <td><span class="avatar">${initials}</span>${u.full_name_ar || u.full_name}</td>
-      <td style="direction:ltr;text-align:right">${email}</td>
-      <td><span class="role-badge role-${u.role}">${roleLabels[u.role]||u.role}</span></td>
-      <td>${u.phone||'—'}</td>
+      <td><span class="avatar">${esc(initials)}</span>${esc(u.full_name_ar || u.full_name)}</td>
+      <td style="direction:ltr;text-align:right">${esc(email)}</td>
+      <td><span class="role-badge role-${esc(u.role)}">${esc(roleLabels[u.role]||u.role)}</span></td>
+      <td>${esc(u.phone||'—')}</td>
       <td>${u.is_active ? '<span class="status-active">✓ مفعّل</span>' : '<span class="status-inactive">✗ موقوف</span>'}</td>
-      <td>${lastLogin}</td>
+      <td>${esc(lastLogin)}</td>
       <td style="text-align:center">
-        <button class="btn btn-sm" onclick="editUser('${u.id}')">✏️ تعديل</button>
-        <button class="btn btn-sm btn-danger" onclick="deleteUser('${u.id}','${u.full_name_ar||u.full_name}')">🗑️</button>
+        <button class="btn btn-sm" data-act="edit">✏️ تعديل</button>
+        <button class="btn btn-sm btn-danger" data-act="del" title="إيقاف الحساب">🗑️</button>
       </td>`;
-    // Fetch email
-    supabase.auth.admin ? null : null;
+    tr.querySelector('[data-act=edit]').onclick = () => editUser(u.id);
+    tr.querySelector('[data-act=del]').onclick = () => deleteUser(u.id, u.full_name_ar || u.full_name);
     tbody.appendChild(tr);
   });
-
-  // Get emails from auth.users (via view/RPC would be better; here use profile display)
-  // For now attempt via metadata — you'll see email in Supabase dashboard
 }
 
 function openAddModal(){
@@ -226,15 +243,17 @@ function openAddModal(){
 }
 
 async function editUser(id){
-  const { data: user } = await supabase.from('profiles').select('*').eq('id',id).single();
+  const { data: user } = await sb.from('profiles').select('*').eq('id',id).single();
   if (!user) return;
   editingUserId = id;
   document.getElementById('modalTitle').textContent = '✏️ تعديل بيانات المستخدم';
   document.getElementById('pw-field').style.display = 'none';
   document.getElementById('m-name-ar').value = user.full_name_ar || '';
   document.getElementById('m-name-en').value = user.full_name || '';
-  document.getElementById('m-email').value = '';
+  document.getElementById('m-email').value = EMAILS[id] || '';
   document.getElementById('m-email').disabled = true;
+  document.getElementById('mErr').classList.remove('on');
+  document.getElementById('mOk').classList.remove('on');
   document.getElementById('m-phone').value = user.phone || '';
   document.getElementById('m-role').value = user.role;
   document.getElementById('m-status').value = String(user.is_active);
@@ -268,33 +287,21 @@ async function saveUser(){
   try {
     if (editingUserId) {
       // UPDATE
-      const { error } = await supabase.from('profiles').update({
+      const { error } = await sb.from('profiles').update({
         full_name: nameEn, full_name_ar: nameAr, phone, role, is_active: isActive
       }).eq('id', editingUserId);
-      if (error) throw error;
+      if (error) throw new Error(/LAST_ADMIN/.test(error.message) ? 'ده آخر مدير مفعّل — مينفعش يتشال' : error.message);
       okBox.textContent = '✅ تم التحديث';
       okBox.classList.add('on');
     } else {
-      // CREATE - signup via auth
+      // إنشاء من السيرفر (مش التسجيل المفتوح) — الدور والتفعيل بيتحطوا بصلاحية المدير
       if (!email || !pass) throw new Error('البريد الإلكتروني وكلمة السر مطلوبان');
       if (pass.length < 8) throw new Error('كلمة السر لا تقل عن 8 أحرف');
 
-      const { data, error } = await supabase.auth.signUp({
-        email, password: pass,
-        options: {
-          data: { full_name: nameEn, full_name_ar: nameAr, role, phone }
-        }
-      });
-      if (error) throw error;
+      await staffFn({ action:'create', email, password: pass,
+        full_name: nameEn, full_name_ar: nameAr, phone, role, is_active: isActive });
 
-      // Set is_active + role in profiles (trigger creates row)
-      setTimeout(async () => {
-        await supabase.from('profiles').update({
-          full_name: nameEn, full_name_ar: nameAr, phone, role, is_active: isActive
-        }).eq('id', data.user.id);
-      }, 500);
-
-      okBox.textContent = '✅ تم إنشاء الحساب — الإيميل والباسورد: ' + email;
+      okBox.textContent = '✅ تم إنشاء الحساب: ' + email;
       okBox.classList.add('on');
     }
     setTimeout(() => { closeModal(); loadUsers(); }, 1200);
@@ -311,13 +318,13 @@ async function saveUser(){
 
 async function deleteUser(id, name){
   if (!confirm('هل أنت متأكد من حذف "' + name + '"؟\n(سيتم إيقاف الحساب فقط - يمكن استعادته من Supabase)')) return;
-  const { error } = await supabase.from('profiles').update({is_active:false}).eq('id',id);
-  if (error) { alert('فشل: ' + error.message); return; }
+  const { error } = await sb.from('profiles').update({is_active:false}).eq('id',id);
+  if (error) { alert('فشل: ' + (/LAST_ADMIN/.test(error.message) ? 'ده آخر مدير مفعّل — مينفعش يتوقف' : error.message)); return; }
   loadUsers();
 }
 
 async function logout(){
-  await supabase.auth.signOut();
+  await sb.auth.signOut();
   window.location.href = 'login.html';
 }
 </script>
