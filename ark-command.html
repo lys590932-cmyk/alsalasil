@@ -186,6 +186,42 @@ a.nav{text-decoration:none} a.nav small{margin-inline-start:auto;color:var(--mut
 .dchip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line2);border-radius:20px;padding:2px 10px;margin:3px 0 3px 6px;font-size:12px;color:var(--ink2);cursor:pointer;background:none;font-family:inherit}
 .dchip:hover{border-color:var(--gold);color:var(--gold2)}
 .heat.wk{grid-template-columns:64px repeat(7,minmax(0,1fr))} .heat.wk b{aspect-ratio:2.2}
+.gm{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+#donut{justify-content:center} #donut>div{flex:0 1 260px!important}
+#inbox .task .t b{white-space:normal;line-height:1.5}
+@media(max-width:1180px){ .gm{grid-template-columns:1fr} }
+.tw.top{overflow-x:auto} .tw.top table{min-width:0}@media(min-width:1181px){ .tw.top td{padding:10px 10px} .tw.top .prog div{width:70px} .tw.top .att i{width:5px} }
+
+/* ---------- شاشات الكمبيوتر ---------- */
+@media(min-width:1181px){
+  body{font-size:15px}
+  .rail{width:250px} .nav{font-size:15px;padding:10px 12px} .nav svg{width:19px;height:19px} .brand b{font-size:17px} .brand small,.me small{font-size:12.5px}
+  .grp{font-size:12px} .sys{font-size:13px} .crumb{font-size:14px} .cmd{min-width:320px;font-size:14px;padding:9px 12px} .live{font-size:13.5px} .ib{height:38px;min-width:38px}
+  .scroll{padding:26px 30px 60px} .view{max-width:1680px}
+  .head h1{font-size:28px} .head p{font-size:15px}
+  .g{gap:18px} .mt{margin-top:18px} .c{padding:20px 22px;border-radius:16px}
+  .c h3{font-size:16.5px} .c h3 small,.c h3 a{font-size:13.5px} .cap{font-size:13.5px} .lg{font-size:13.5px}
+  .kpi .l{font-size:14px} .kpi .v{font-size:34px} .kpi .v small{font-size:15px} .kpi .d{font-size:13.5px} .kpi .sk{width:110px;height:42px;top:18px}
+  .ax{font-size:12px} .tip{font-size:13.5px} .tip b{font-size:15px}
+  .task{padding:13px 0} .task .p{width:36px;height:36px} .task .p svg{width:18px;height:18px} .task .t b{font-size:15px} .task .t span{font-size:13px} .sum{font-size:14.5px!important} .btn.sm{font-size:13px;padding:6px 13px}
+  .matrix{grid-template-columns:repeat(auto-fill,minmax(32px,1fr));gap:6px}
+  .heat{font-size:12px}
+  .kv{font-size:14.5px;padding:10px 0} .pill{font-size:12.5px;padding:2px 10px}
+  .chip{font-size:14px;padding:6px 14px} .find{font-size:14px;padding:8px 14px;max-width:340px}
+  th{font-size:13px;padding:11px 16px} td{font-size:14.5px;padding:11px 16px} .who small{font-size:12px} .av{width:34px;height:34px;font-size:13px}
+  .prog div{width:120px;height:6px} .att i{width:7px;height:16px}
+  .tw{max-height:calc(100vh - 260px)}
+  .drawer{width:min(520px,100vw)} .dh h2{font-size:19px} .mini4 b{font-size:22px} .mini4 span{font-size:13px} .sec{font-size:12.5px}
+  .pal{width:min(680px,92vw)} .pal input{font-size:17px} .pi{font-size:15px;padding:11px 14px}
+  .dchip{font-size:14px;padding:4px 12px}
+}
+/* لابتوب (1181–1560) */
+@media(min-width:1181px) and (max-width:1560px){
+  .rail{width:215px} .scroll{padding:22px 22px 60px}
+  .gm{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+  .tw.top td:nth-child(2),.tw.top td:nth-child(6){display:none}
+  .tw.top td{padding:10px 8px} .tw.top .prog div{width:60px}
+}
 </style>
 </head>
 <body>
@@ -242,7 +278,7 @@ a.nav{text-decoration:none} a.nav small{margin-inline-start:auto;color:var(--mut
 
       <div class="g g4" id="kpis"></div>
 
-      <div class="g g21 mt">
+      <div class="g gm mt">
         <div class="c">
           <h3>طلبات كيتا اليومية <small id="chSub"></small><span class="sp"></span>
             <span class="lg"><span><i style="background:var(--gold)"></i><span id="lgCur"></span></span><span><i style="background:var(--mut)"></i><span id="lgPrev"></span></span><span><i style="background:var(--blue)"></i>التوقع</span></span></h3>
@@ -277,7 +313,7 @@ a.nav{text-decoration:none} a.nav small{margin-inline-start:auto;color:var(--mut
       <div class="g g21 mt">
         <div class="c">
           <h3>أعلى وأقل السواقين <span class="sp"></span><a href="#" data-go="drivers">كل السواقين ←</a></h3>
-          <div class="tw" style="max-height:none;margin-top:10px;border:0"><table><tbody id="topRows"></tbody></table></div>
+          <div class="tw top" style="max-height:none;margin-top:10px;border:0"><table><tbody id="topRows"></tbody></table></div>
         </div>
         <div class="c">
           <h3>الشركاء <small>توزيع السواقين</small></h3>
@@ -425,7 +461,7 @@ function drawKpis(){
 /* ---------- رسم الطلبات ---------- */
 function ordersChart(){
   var host=$('#ordersChart'), tip=$('.tip',host), old=$('svg',host); if(old) old.remove();
-  var W=host.clientWidth, H=250, pl=8, pr=38, pt=12, pb=24, iw=W-pl-pr, ih=H-pt-pb, cmN=MON[D(M0).getUTCMonth()], pmN=MON[D(PM0).getUTCMonth()];
+  var W=host.clientWidth, H=Math.round(Math.max(240,Math.min(360,W*0.36))), pl=8, pr=38, pt=12, pb=24, iw=W-pl-pr, ih=H-pt-pb, cmN=MON[D(M0).getUTCMonth()], pmN=MON[D(PM0).getUTCMonth()];
   var avg=monthTotal/DOM, fc=[]; for(var i=DOM-1;i<DIM;i++) fc.push(i===DOM-1?dec[DOM-1]:Math.round(avg));
   var prev=nov.slice(0,DIM);
   var mx=Math.ceil(Math.max.apply(0,prev.concat(dec).concat([10]))/100)*100;

@@ -6,50 +6,106 @@
 <title>متابعة كلود — شركة السلاسل</title>
 <script src="auth-guard.js"></script>
 <script src="sb-auth-fetch.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;900&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f2f4f7;--card:#fff;--ink:#0e2130;--mut:#6b7d8e;--line:#e1e7ed;--navy:#0f3a52;--gold:#c29449;
-  --ok:#12805a;--warn:#a96a08;--bad:#c2303c;--okbg:#e6f4ee;--warnbg:#fbf1dd;--badbg:#fbe9ea;--soft:#f6f8fa}
+:root{
+  --bg:#060b12; --bg2:#0a121c; --panel:#0e1824; --panel2:#132131; --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.12);
+  --ink:#e9eff6; --ink2:#b9c6d4; --mut:#7d8fa3; --gold:#d8ab5c; --gold2:#f0cf8e; --blue:#56a8e6;
+  --ok:#3fd198; --warn:#f2b544; --bad:#f2646f;
+  --okbg:rgba(63,209,152,.12); --warnbg:rgba(242,181,68,.13); --badbg:rgba(242,100,111,.13); --goldbg:rgba(216,171,92,.12);
+}
+html.light{
+  --bg:#f2f4f7; --bg2:#eceff3; --panel:#ffffff; --panel2:#f6f8fa; --line:rgba(15,36,51,.09); --line2:rgba(15,36,51,.16);
+  --ink:#0e2130; --ink2:#34495b; --mut:#6b7d8e; --gold:#a97a26; --gold2:#8a6118; --blue:#1f6fb0;
+  --ok:#12805a; --warn:#a96a08; --bad:#c2303c;
+  --okbg:rgba(18,128,90,.1); --warnbg:rgba(169,106,8,.11); --badbg:rgba(194,48,60,.09); --goldbg:rgba(169,122,38,.1);
+}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.6;padding:20px}
-button{font:inherit;cursor:pointer}
-.wrap{max-width:900px;margin:0 auto}
-.hdr{background:linear-gradient(135deg,#0f3a52,#1c5878);color:#fff;padding:22px 26px;border-radius:16px;border-bottom:5px solid var(--gold);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
-.hdr h1{font-size:21px;font-weight:900} .hdr p{color:#dbe5ec;font-size:13px}
-.hdr .sp{flex:1}
-.btn{padding:9px 18px;border-radius:10px;border:0;background:var(--gold);color:#fff;font-weight:800;font-size:13px}
-.btn:hover{background:#a67a35} .btn:disabled{opacity:.6;cursor:wait}
-.btn.ghost{background:rgba(255,255,255,.14)}
-.meta{color:var(--mut);font-size:12.5px;margin:14px 4px 10px;display:flex;gap:14px;flex-wrap:wrap}
-.sum{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-size:15px;font-weight:600;margin-bottom:12px}
-.it{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:10px;border-inline-start:5px solid var(--mut)}
-.it.high{border-inline-start-color:var(--bad)} .it.medium{border-inline-start-color:var(--warn)} .it.low{border-inline-start-color:var(--ok)}
-.it h3{font-size:15px;font-weight:800;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.it p{margin-top:4px;color:#34495b}
-.act{margin-top:8px;background:var(--soft);border-radius:9px;padding:8px 12px;font-weight:700;font-size:13.5px}
-.act::before{content:"المطلوب: ";color:var(--gold)}
-.tag{font-size:11px;font-weight:800;padding:1px 9px;border-radius:20px;white-space:nowrap}
+body{font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:6px}
+
+.bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;padding:12px 30px;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px)}
+.logo{width:36px;height:36px;border-radius:9px;background:linear-gradient(135deg,var(--gold2),var(--gold));display:grid;place-items:center;color:#1a1204;font-weight:700;font-size:14px}
+.brand b{display:block;font-size:16px} .brand small{color:var(--mut);font-size:12.5px}
+.bar .sp{flex:1}
+.lnk{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);text-decoration:none;font-size:14px;font-weight:600}
+.lnk:hover{border-color:var(--gold);color:var(--gold2)}
+.ib{height:38px;width:38px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);display:grid;place-items:center} .ib:hover{border-color:var(--gold)} .ib svg{width:17px;height:17px}
+
+.main{max-width:1680px;margin:0 auto;padding:28px 30px 60px}
+.head{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.head h1{font-size:28px;font-weight:700} .head p{color:var(--mut);font-size:15px}
+.head .sp{flex:1}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:10px;font-weight:700;font-size:14.5px;border:1px solid var(--line2);background:var(--panel2);white-space:nowrap}
+.btn:hover{border-color:var(--gold)} .btn:disabled{opacity:.6;cursor:wait}
+.btn.p{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1204;border-color:transparent} html.light .btn.p{background:var(--gold);color:#fff}
+
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-bottom:18px}
+.st{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 22px;display:flex;align-items:center;gap:16px}
+.st .ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;flex-shrink:0} .st .ic svg{width:22px;height:22px}
+.st span{color:var(--mut);font-size:14px;display:block} .st b{font-size:30px;font-weight:700;line-height:1.2}
+.st.high .ic{background:var(--badbg);color:var(--bad)} .st.high b{color:var(--bad)}
+.st.medium .ic{background:var(--warnbg);color:var(--warn)} .st.medium b{color:var(--warn)}
+.st.low .ic{background:var(--okbg);color:var(--ok)} .st.low b{color:var(--ok)}
+.st.info .ic{background:var(--goldbg);color:var(--gold2)} .st.info b{font-size:22px}
+
+.sum{background:var(--panel);border:1px solid var(--line);border-inline-start:4px solid var(--gold);border-radius:16px;padding:20px 24px;font-size:17px;font-weight:600;line-height:1.9;margin-bottom:26px}
+.sum small{display:block;color:var(--mut);font-size:13px;font-weight:500;margin-bottom:4px}
+
+.grp{display:flex;align-items:center;gap:10px;margin:8px 0 14px;font-size:18px;font-weight:700}
+.grp i{width:10px;height:10px;border-radius:50%} .grp em{font-style:normal;font-size:13px;font-weight:600;padding:1px 10px;border-radius:20px;background:var(--line);color:var(--ink2)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:18px;margin-bottom:28px}
+.it{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px 22px;border-top:3px solid var(--mut);display:flex;flex-direction:column}
+.it.high{border-top-color:var(--bad)} .it.medium{border-top-color:var(--warn)} .it.low{border-top-color:var(--ok)}
+.it .top{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.tag{font-size:12.5px;font-weight:700;padding:2px 11px;border-radius:20px;white-space:nowrap}
 .tag.high{background:var(--badbg);color:var(--bad)} .tag.medium{background:var(--warnbg);color:var(--warn)} .tag.low{background:var(--okbg);color:var(--ok)}
-.tag.area{background:var(--soft);color:var(--mut)}
-.who{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.who span{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:1px 9px;font-size:12px}
-.who small{color:var(--mut);direction:ltr;display:inline-block;margin-inline-start:4px}
-.empty,.err{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:30px;text-align:center;color:var(--mut)}
-.err{border-color:var(--bad);color:var(--bad);border-style:solid;background:var(--badbg);margin-bottom:12px;padding:14px}
-.note{color:var(--mut);font-size:12px;margin-top:16px;text-align:center}
+.tag.area{background:var(--line);color:var(--ink2)}
+.it h3{font-size:17.5px;font-weight:700;line-height:1.6}
+.it p{margin-top:8px;color:var(--ink2);font-size:15px}
+.act{margin-top:auto;padding-top:14px}
+.act div{background:var(--goldbg);border-radius:10px;padding:11px 14px;font-weight:600;font-size:15px;color:var(--ink)}
+.act div::before{content:"المطلوب: ";color:var(--gold2);font-weight:700}
+.who{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.who span{background:var(--panel2);border:1px solid var(--line2);border-radius:20px;padding:3px 12px;font-size:13.5px;color:var(--ink2)}
+.who small{color:var(--mut);direction:ltr;display:inline-block;margin-inline-start:6px;font-size:12px}
+
+.empty{background:var(--panel);border:1px dashed var(--line2);border-radius:16px;padding:60px;text-align:center;color:var(--mut);font-size:16px}
+.err{background:var(--badbg);color:var(--bad);border:1px solid var(--bad);border-radius:12px;padding:14px 18px;margin-bottom:18px;font-weight:600}
+.err small{display:block;font-weight:400;opacity:.85}
+.note{color:var(--mut);font-size:13.5px;text-align:center;margin-top:10px}
+
+@media(max-width:1180px){ .stats{grid-template-columns:repeat(2,minmax(0,1fr))} .grid{grid-template-columns:1fr} }
+@media(max-width:640px){ body{font-size:14px} .bar{padding:10px 14px} .brand small,.lnk span{display:none} .main{padding:18px 14px 40px} .head h1{font-size:22px} .stats{gap:10px} .st{padding:12px 14px;gap:10px} .st .ic{width:36px;height:36px} .st b{font-size:22px} .sum{font-size:15px;padding:16px} .it{padding:16px} .it h3{font-size:16px} }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="hdr">
-    <div><h1>متابعة كلود اليومية</h1><p>كلود بيقرا أرقام التشغيل ويطلّعلك اللي محتاج قرار</p></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3zM12 10v4M12 17.5v.1"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></symbol>
+</defs></svg>
+
+<div class="bar">
+  <span class="logo">ARK</span>
+  <div class="brand"><b>متابعة كلود اليومية</b><small>كلود بيقرا أرقام التشغيل كل يوم 8 الصبح ويطلّعلك اللي محتاج قرار</small></div>
+  <div class="sp"></div>
+  <a class="lnk" href="ark-command.html">→ <span>مركز القيادة</span></a>
+  <button class="ib" id="theme" title="فاتح / غامق"><svg><use href="#i-sun"/></svg></button>
+</div>
+
+<div class="main">
+  <div class="head">
+    <div><h1 id="h1">كلود شايف إيه</h1><p id="meta">جاري التحميل…</p></div>
     <div class="sp"></div>
-    <button class="btn" id="run" hidden>حلّل دلوقتي</button>
-    <button class="btn ghost" id="rerun" hidden>أعد التحليل</button>
+    <button class="btn p" id="run" hidden>حلّل دلوقتي</button>
   </div>
   <div id="msg"></div>
-  <div class="meta" id="meta"></div>
-  <div id="out"><div class="empty">جاري التحميل…</div></div>
+  <div id="out"></div>
   <p class="note">كلود بيقترح بس. أي خصم أو رسالة أو تعديل بيتعمل منك إنت من ARK.</p>
 </div>
 
@@ -59,10 +115,17 @@ button{font:inherit;cursor:pointer}
 var SB_URL='https://pqpowedqewjgkrzvmgyv.supabase.co', SB_KEY='sb_publishable_EX532ME5SLrt26Gp3YkRXQ_rt9-oaRT', STORE='sb-pqpowedqewjgkrzvmgyv-auth-token';
 var AREAS={orders:'الطلبات',attendance:'الحضور',documents:'المستندات',fuel:'البنزين',vehicles:'العربيات',fines:'المخالفات',payroll:'الرواتب',requests:'الطلبات المعلّقة',data_quality:'جودة البيانات'};
 var SEV={high:'عاجل',medium:'الأسبوع ده',low:'للعلم'};
+var GRP={high:['عاجل — النهارده','--bad'],medium:['خلال الأسبوع','--warn'],low:['للعلم','--ok']};
 var ERRS={no_api_key:'مفتاح كلود لسه مااتضافش في Supabase.',bad_api_key:'مفتاح كلود مش صحيح.',rate_limited:'كلود مشغول، جرّب بعد دقيقة.',admin_only:'التحليل الجديد للمدير بس.',forbidden:'حسابك مش مفعّل.',unauthorized:'الجلسة انتهت — سجّل دخولك تاني.',refused:'كلود رفض الطلب ده.',incomplete_output:'الرد ماكملش، جرّب تاني.',facts_failed:'فشل تجميع البيانات.',save_failed:'التحليل اتعمل بس ماتحفظش.'};
-var names={};
+var MON=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+var names={}, isAdmin=false, current=null;
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function dayTxt(s){ if(!/^\d{4}-\d{2}-\d{2}$/.test(s||'')) return s||''; return (+s.slice(8))+' '+MON[+s.slice(5,7)-1]; }
+function todayKw(){ return new Date(Date.now()+3*3600*1000).toISOString().slice(0,10); }
+if(localStorage.getItem('ark_cmd_theme')==='light') document.documentElement.classList.add('light');
+$('theme').onclick=function(){ var l=document.documentElement.classList.toggle('light'); localStorage.setItem('ark_cmd_theme',l?'light':'dark'); };
+
 function session(){ try{ var s=JSON.parse(localStorage.getItem(STORE)||'null'); return (s&&s.access_token)?s:null; }catch(e){ return null; } }
 /* التوكن بيخلص بعد ساعة — نجدّده قبل كل طلب لو قرب يخلص */
 function token(){
@@ -73,10 +136,7 @@ function token(){
     .then(function(r){ return r.json().then(function(j){ if(!r.ok||!j.access_token) throw new Error('refresh'); if(!j.expires_at&&j.expires_in) j.expires_at=Math.floor(Date.now()/1000)+j.expires_in; localStorage.setItem(STORE,JSON.stringify(j)); return j.access_token; }); })
     .catch(function(){ var again=session(); return (again&&again.expires_at-60>Date.now()/1000)?again.access_token:null; });
 }
-
-function call(payload){
-  return token().then(function(t){ if(!t) throw new Error('unauthorized'); return send(t,payload); });
-}
+function call(payload){ return token().then(function(t){ if(!t) throw new Error('unauthorized'); return send(t,payload); }); }
 function send(t,payload){
   return fetch(SB_URL+'/functions/v1/ark-watch',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+t},body:JSON.stringify(payload)})
     .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok){ var e=new Error(j.error||('HTTP '+r.status)); e.detail=j.message; throw e; } return j; }); });
@@ -85,32 +145,45 @@ function loadNames(){
   return fetch(SB_URL+'/rest/v1/drivers?select=id,name',{headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}})
     .then(function(r){ return r.ok?r.json():[]; }).then(function(rows){ rows.forEach(function(d){ names[d.id]=d.name; }); }).catch(function(){});
 }
-function showErr(e){ $('msg').innerHTML='<div class="err">'+esc(ERRS[e.message]||('حصل خطأ: '+e.message))+(e.detail?'<br><small>'+esc(e.detail)+'</small>':'')+'</div>'; }
+function showErr(e){ var known=ERRS[e.message]; $('msg').innerHTML='<div class="err">'+esc(known||('حصل خطأ: '+e.message))+(!known&&e.detail?'<small>'+esc(e.detail)+'</small>':'')+'</div>'; }
 
-function render(rep){
-  if(!rep){ $('meta').textContent=''; $('out').innerHTML='<div class="empty">لسه مفيش تحليل. دوس «حلّل دلوقتي».</div>'; return; }
-  $('meta').innerHTML='<span>تحليل يوم '+esc(rep.day)+'</span><span>البيانات لحد '+esc(rep.as_of)+'</span><span>'+esc((rep.items||[]).length)+' بند</span>';
-  var order={high:0,medium:1,low:2};
-  var items=(rep.items||[]).slice().sort(function(a,b){ return (order[a.severity]||0)-(order[b.severity]||0); });
-  $('out').innerHTML=(rep.summary?'<div class="sum">'+esc(rep.summary)+'</div>':'')+items.map(function(it){
-    var who=(it.driver_ids||[]).map(function(id){ return '<span>'+esc(names[id]||id)+'<small>'+esc(id)+'</small></span>'; }).join('');
-    return '<div class="it '+esc(it.severity)+'"><h3><span class="tag '+esc(it.severity)+'">'+esc(SEV[it.severity]||it.severity)+'</span>'+esc(it.title)+'<span class="tag area">'+esc(AREAS[it.area]||it.area)+'</span></h3>'+
-      '<p>'+esc(it.detail)+'</p>'+(it.action?'<div class="act">'+esc(it.action)+'</div>':'')+(who?'<div class="who">'+who+'</div>':'')+'</div>';
-  }).join('');
+function stat(cls,icon,label,val){ return '<div class="st '+cls+'"><span class="ic"><svg><use href="#i-'+icon+'"/></svg></span><div><span>'+label+'</span><b>'+val+'</b></div></div>'; }
+function card(it){
+  var who=(it.driver_ids||[]).map(function(id){ return '<span>'+esc(names[id]||id)+'<small>'+esc(id)+'</small></span>'; }).join('');
+  return '<div class="it '+esc(it.severity)+'"><div class="top"><span class="tag '+esc(it.severity)+'">'+esc(SEV[it.severity]||it.severity)+'</span><span class="tag area">'+esc(AREAS[it.area]||it.area)+'</span></div>'+
+    '<h3>'+esc(it.title)+'</h3><p>'+esc(it.detail)+'</p>'+(who?'<div class="who">'+who+'</div>':'')+(it.action?'<div class="act"><div>'+esc(it.action)+'</div></div>':'')+'</div>';
 }
-function run(force){
-  var b=$('run'), r=$('rerun'); b.disabled=r.disabled=true; var old=b.textContent; b.textContent='كلود بيحلّل… (ممكن ياخد دقيقة)'; $('msg').innerHTML='';
-  call({action:'run',force:!!force}).then(function(j){ render(j.report); r.hidden=false; })
-    .catch(showErr).then(function(){ b.disabled=r.disabled=false; b.textContent=old; });
+function render(rep){
+  current=rep; setButton();
+  if(!rep){ $('meta').textContent='لسه مفيش تحليل'; $('out').innerHTML='<div class="empty">لسه مفيش تحليل من كلود.'+(isAdmin?' دوس «حلّل دلوقتي».':' التحليل بيشتغل لوحده كل يوم 8 الصبح.')+'</div>'; return; }
+  var items=rep.items||[], by={high:[],medium:[],low:[]}, ids={};
+  items.forEach(function(it){ (by[it.severity]||by.low).push(it); (it.driver_ids||[]).forEach(function(i){ ids[i]=1; }); });
+  $('meta').textContent='تحليل يوم '+dayTxt(rep.day)+' · على بيانات لحد '+dayTxt(rep.as_of)+' · '+items.length+' بند';
+  var html='<div class="stats">'+stat('high','alert','عاجل',by.high.length)+stat('medium','flag','خلال الأسبوع',by.medium.length)+stat('low','check','للعلم',by.low.length)+stat('info','cal','بيانات لحد',dayTxt(rep.as_of))+'</div>';
+  if(rep.summary) html+='<div class="sum"><small>الملخص</small>'+esc(rep.summary)+'</div>';
+  ['high','medium','low'].forEach(function(k){ if(!by[k].length) return;
+    html+='<div class="grp"><i style="background:var('+GRP[k][1]+')"></i>'+GRP[k][0]+'<em>'+by[k].length+'</em></div><div class="grid">'+by[k].map(card).join('')+'</div>'; });
+  $('out').innerHTML=html;
+}
+function setButton(){
+  var b=$('run'); b.hidden=!isAdmin; if(!isAdmin) return;
+  var fresh=current&&current.day===todayKw();
+  b.textContent=fresh?'أعد التحليل':'حلّل دلوقتي'; b.className=fresh?'btn':'btn p'; b.dataset.force=fresh?'1':'';
+}
+function run(){
+  var b=$('run'), force=!!b.dataset.force;
+  if(force&&!confirm('تحليل النهارده موجود. إعادته بتستهلك رصيد من حساب كلود (حوالي 10 سنت). تكمّل؟')) return;
+  var old=b.textContent; b.disabled=true; b.textContent='كلود بيحلّل… (حوالي دقيقة)'; $('msg').innerHTML='';
+  call({action:'run',force:force}).then(function(j){ render(j.report); })
+    .catch(showErr).then(function(){ b.disabled=false; if(b.textContent.indexOf('بيحلّل')>=0) b.textContent=old; setButton(); });
 }
 function start(){
-  var isAdmin=window.AUTH_GUARD&&window.AUTH_GUARD.role==='admin';
-  $('run').hidden=!isAdmin; $('run').onclick=function(){ run(false); };
-  $('rerun').onclick=function(){ if(confirm('إعادة التحليل بتستهلك رصيد من حساب كلود. تكمّل؟')) run(true); };
-  loadNames().then(function(){ return call({action:'get'}); }).then(function(j){ render(j.report); if(isAdmin&&j.report) $('rerun').hidden=false; })
+  isAdmin=!!(window.AUTH_GUARD&&window.AUTH_GUARD.role==='admin');
+  $('run').onclick=run;
+  loadNames().then(function(){ return call({action:'get'}); }).then(function(j){ render(j.report); })
     .catch(function(e){ render(null); showErr(e); });
 }
-if(window.AUTH_GUARD&&window.AUTH_GUARD.ready) window.AUTH_GUARD.ready.then(start); else start();
+if(window.AUTH_GUARD&&window.AUTH_GUARD.ready&&window.AUTH_GUARD.ready.then) window.AUTH_GUARD.ready.then(start); else start();
 })();
 </script>
 </body>
