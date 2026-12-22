@@ -2033,8 +2033,8 @@ body::after{
     <button class="nav-tab" id="nav-analytics" data-tip="Analytics BI" onclick="window.open('analytics.html','_blank')"><i class="ti ti-chart-histogram"></i> <span>Analytics BI</span></button>
     <button class="nav-tab" id="nav-flyctl" data-tip="تحكم FLY" onclick="window.open('fly-control.html','_blank')"><i class="ti ti-device-mobile-cog"></i> <span>تحكم FLY</span></button>
     <button class="nav-tab" id="nav-flyacct" data-tip="حسابات سواقين FLY" onclick="window.open('fly-accounts.html','_blank')"><i class="ti ti-key"></i> <span>حسابات FLY</span></button>
-    <button class="nav-tab" id="nav-command" data-tip="مركز القيادة — نظرة عامة على الأرقام" onclick="window.open('ark-command.html','_blank')"><i class="ti ti-layout-dashboard"></i> <span>مركز القيادة</span></button>
-    <button class="nav-tab" id="nav-watch" data-tip="متابعة كلود اليومية" onclick="window.open('ark-watch.html','_blank')"><i class="ti ti-sparkles"></i> <span>متابعة كلود</span></button>
+    <button class="nav-tab" id="nav-command" data-tip="مركز القيادة — نظرة عامة على الأرقام" onclick="window.open('https://lys590932-cmyk.github.io/alsalasil/ark-command.html','_blank')"><i class="ti ti-layout-dashboard"></i> <span>مركز القيادة</span></button>
+    <button class="nav-tab" id="nav-watch" data-tip="متابعة كلود اليومية" onclick="window.open('https://lys590932-cmyk.github.io/alsalasil/ark-watch.html','_blank')"><i class="ti ti-sparkles"></i> <span>متابعة كلود</span></button>
   </div>
 
   <div class="rail-foot">
@@ -19193,10 +19193,10 @@ function hcaSpendPostAll(){
 'use strict';
 
 var AC = global.AudioContext || global.webkitAudioContext;
-var ctx = null, unlocked = false, muted = false;
+var ctx = null, unlocked = false, muted = true;   /* الجرس مقفول افتراضياً — قرار علي 22/12/2026 */
 
 /* المستخدم يقدر يسكّت الجرس من إعدادات التطبيق */
-try{ muted = localStorage.getItem('sl_bell_off') === '1'; }catch(e){}
+try{ muted = localStorage.getItem('sl_bell_on') !== '1'; }catch(e){}
 
 function ac(){
   if(!ctx && AC){ try{ ctx = new AC(); }catch(e){ return null; } }
@@ -19291,7 +19291,7 @@ function stop(){ if(timer){ clearInterval(timer); timer = null; } countFn = null
 /* ── التسكيت ── */
 function setMuted(v){
   muted = !!v;
-  try{ localStorage.setItem('sl_bell_off', muted ? '1' : '0'); }catch(e){}
+  try{ localStorage.setItem('sl_bell_on', muted ? '0' : '1'); }catch(e){}
   return muted;
 }
 function isMuted(){ return muted; }
@@ -19361,7 +19361,7 @@ function arkNotify(title, body, tag){
     if(!('Notification' in window) || Notification.permission !== 'granted') return;
     var n = new Notification(title, {
       body: body, tag: tag, icon: 'icon-192.png', badge: 'icon-192.png',
-      dir: 'rtl', lang: 'ar', requireInteraction: true, silent: false
+      dir: 'rtl', lang: 'ar', requireInteraction: true, silent: SalasilBell.isMuted()
     });
     n.onclick = function(){
       try{ window.focus(); if(typeof setMainView === 'function') setMainView('homicash'); }catch(e){}
