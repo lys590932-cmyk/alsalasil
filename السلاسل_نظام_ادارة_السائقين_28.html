@@ -19760,6 +19760,44 @@ function snapSave(){
     localStorage.setItem(SK_SYNCED, JSON.stringify(o));
   }catch(e){}
 }
+/* ══ إنهاء الخدمة + السواقين الجداد من السحابة (2026-12-26) ══
+   - data.end_date في السحابة ← endDate هنا (مرة واحدة لكل قيمة، فلو اتعدّل هنا بعدها يفضل المحلي).
+   - سواق نشط في السحابة ومش موجود هنا ← يتضاف، إلا لو اتمسح من الجهاز ده قبل كده. */
+var SK_TOMB = 'sl_drv_tomb';
+function tombs(){ try{ return JSON.parse(localStorage.getItem(SK_TOMB) || '[]'); }catch(e){ return []; } }
+if(typeof window.cloudDeleteDriver === 'function'){
+  var _cdd = window.cloudDeleteDriver;
+  window.cloudDeleteDriver = function(id){
+    try{ var t = tombs(); if(t.indexOf(id) < 0){ t.push(id); localStorage.setItem(SK_TOMB, JSON.stringify(t)); } }catch(e){}
+    return _cdd.apply(this, arguments);
+  };
+}
+function pullStatus(rows, byId, snap, editId){
+  var n = 0, salCh = false;
+  DRV.forEach(function(d){
+    var c = byId[d.id]; if(!c || d.id === editId) return;
+    var e = String((c.data && c.data.end_date) || '').slice(0,10);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(e) && d._endSynced !== e){ d.endDate = e; d._endSynced = e; n++; }
+    if(c.status && c.status !== (d.status || 'active')){ d.status = c.status; n++; }
+  });
+  var have = {}; DRV.forEach(function(d){ have[d.id] = 1; });
+  var dead = tombs().concat(typeof _delQueue === 'function' ? _delQueue() : []);
+  rows.forEach(function(x){
+    if(have[x.id] || dead.indexOf(x.id) >= 0) return;
+    if(snap && snap[x.id]) return;                       /* كان هنا واتشال محلياً */
+    if((x.status || 'active') !== 'active') return;
+    DRV.push({ id:x.id, name:x.name||'', car:x.car||'', petrol:x.petrol||'', sim:x.sim||'', device:x.device||'',
+      nationality:x.nationality||'', age:x.age||0, startDate:x.start_date||'', endDate:'', civil:x.civil||'',
+      license:x.license||'', partner:x.partner||'', health:x.health||'', civil_expiry:x.civil_expiry||'',
+      health_expiry:x.health_expiry||'', email:x.email||'', email_consent_at:x.email_consent_at||'',
+      staff_type:x.staff_type||'driver', position:x.position||'', iban:x.iban||'', bank_name:x.bank_name||'',
+      status:'active', docs:[] });
+    if(typeof SALARIES !== 'undefined' && !SALARIES[x.id] && +x.salary_base){ SALARIES[x.id] = {base:+x.salary_base, deductions:[]}; salCh = true; }
+    n++;
+  });
+  if(salCh && typeof saveSalaries === 'function') saveSalaries();
+  return n;
+}
 DS.pulled = null;
 function pullMerge(){
   if(typeof DRV === 'undefined' || !Array.isArray(DRV)) return Promise.resolve(0);
@@ -19780,6 +19818,7 @@ function pullMerge(){
           if(!localEdited){ d[f[0]] = (f[0]==='civil_expiry'||f[0]==='health_expiry') ? (c[f[1]]||'') : c[f[1]] == null ? '' : c[f[1]]; changed++; }
         });
       });
+      changed += pullStatus(rows, byId, snap, editId);   /* إنهاء الخدمة + السواقين الجداد (2026-12-26) */
       DS.pulled = new Date();
       if(changed){
         try{ saveLS(SK_D, DRV); }catch(e){}
