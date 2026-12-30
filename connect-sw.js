@@ -3,7 +3,7 @@
    إشعارات حقيقية والتطبيق مقفول + فتح المحادثة عند الضغط + كاش للتشغيل السريع
    النطاق: ./connect  (منفصل عن sw.js بتاع تطبيق السائقين)
    ═══════════════════════════════════════════════════════════════ */
-const VERSION = 'cx-v1.0.0';
+const VERSION = 'cx-v3.0.0';
 const SHELL = ['connect.html', 'connect-manifest.json', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -62,11 +62,13 @@ self.addEventListener('notificationclick', e => {
     const base = new URL('connect.html', self.registration.scope.replace(/connect$/, ''));
     if (d.type === 'call' && d.call) { base.searchParams.set('call', d.call); if (action) base.searchParams.set('act', action); }
     else if (d.conv) base.searchParams.set('c', d.conv);
+    else if (/^\?/.test(d.url || '')) base.search = d.url;
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const w = wins.find(x => new URL(x.url).pathname.endsWith('connect.html'));
     if (w) {
       if (d.type === 'call') w.postMessage({ type: 'call', call: d.call, action });
-      else w.postMessage({ type: 'open', c: d.conv });
+      else if (d.conv) w.postMessage({ type: 'open', c: d.conv });
+      else w.postMessage({ type: 'nav', url: d.url });
       if (action !== 'decline') return w.focus();
       return;
     }

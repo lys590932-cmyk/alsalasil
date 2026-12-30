@@ -2173,7 +2173,7 @@ async function loadInbox() {
 function renderShell() {
   $('#app').innerHTML = `<nav class="rail" id="rail"></nav><aside class="side" id="side"></aside><main class="main" id="main"></main><nav class="bnav" id="bnav"></nav>`;
 }
-const NAV = () => [
+let NAV = () => [
   ['chats', 'chat', t('chats')], ...(typeof isExternal === 'function' && isExternal() ? [] : [['work', 'grid', t('work')]]), ['anns', 'ann', t('anns')], ['people', 'users', t('people')], ['calls', 'phone', t('calls')],
   ...(S.me?.role === 'admin' ? [['admin', 'shield', t('admin')]] : []),
 ];
@@ -4541,6 +4541,8 @@ msgMenu = function (id, x, y) {
     ['reply', 'reply', t('reply')],
     ['thread', 'thread', n && !m.reply_to ? `${t('viewThread')} (${n})` : m.reply_to ? t('viewThread') : t('replyThread')],
     ['later', 'bookmark', S.later.has(id) ? t('unlater') : t('later')],
+    m.body && isTeam() ? ['mktask', 'task', t('mkTask')] : null,
+    m.body ? ['towa', 'wa', t('sendWa')] : null,
     m.body ? ['copy', 'copy', t('copy')] : null,
     own && m.body && m.kind === 'text' ? ['edit', 'edit', t('edit')] : null,
     adm ? ['pin', 'pin', m.pinned ? t('unpin') : t('pin')] : null,
@@ -4551,6 +4553,8 @@ msgMenu = function (id, x, y) {
     ${items.map(([k, i, l, cls]) => `<button class="menu-it ${cls || ''}" data-k="${k}">${ic(i)}${l}</button>`).join('')}`;
   const done = k => {
     if (k === 'reply') startReply(id);
+    if (k === 'mktask') { const ls = m.body.trim().split('\n'), p = parseQuick(ls[0]); editTask({ ...p, title: p.title || ls[0].slice(0, 200), notes: m.body.trim().length > 60 || ls.length > 1 ? m.body.trim().slice(0, 4000) : '', conversation_id: m.conversation_id, message_id: m.id }); }
+    if (k === 'towa') waShare(m.body);
     if (k === 'thread') openThread(root, m.conversation_id);
     if (k === 'later') toggleLater(m);
     if (k === 'copy') navigator.clipboard?.writeText(m.body).then(() => toast(t('copied')));
@@ -4670,6 +4674,455 @@ document.head.insertAdjacentHTML('beforeend', `<style id="cx2css">
 .ws-app b{font-size:15.5px} .ws-app small{color:var(--muted);font-size:12.5px;line-height:1.45} .ws-go{position:absolute;top:14px;inset-inline-end:14px;color:var(--muted);opacity:.6} .ws-go svg{width:16px;height:16px}
 .add-c .panel-h .cx-id{margin-inline-start:auto} .dir-h{font-family:var(--font-d);font-size:17px;margin:18px 0 10px}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+</style>`);
+
+/* ═══════════════════════════════════════════════════════════════
+   كونكت 3.0 — مركز الإدارة
+   اليوم (ملخص ذكي) · المهام · الطلبات والموافقات · كارت السائق · بحث شامل · واتساب بضغطة
+   ═══════════════════════════════════════════════════════════════ */
+CFG.version = '3.0.0';
+const Q0 = new URLSearchParams(location.search);
+Object.assign(IC, {
+  home: '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/>',
+  task: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/>',
+  stamp: '<path d="M9 11V6a3 3 0 0 1 6 0v5"/><path d="M5 15a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2H5z"/><path d="M5 21h14"/>',
+  wa: '<path d="M3 21l1.7-4.9A8.5 8.5 0 1 1 8 19.4z"/><path d="M9 8.5c0 4 2.5 6.5 6.5 6.5l1-2-2.2-1.2-1 1c-1.2-.5-2-1.3-2.5-2.5l1-1L10.500 7.500z"/>',
+  repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="m7 22-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
+  cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', board: '<rect x="3" y="3" width="5" height="18" rx="1"/><rect x="10" y="3" width="5" height="12" rx="1"/><rect x="17" y="3" width="4" height="15" rx="1"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+});
+Object.assign(T.ar, {
+  today3: 'اليوم', tasks: 'المهام', approvals: 'الموافقات', myReqs: 'طلباتي', more3: 'المزيد', gm: 'صباح الخير', ga: 'مساء الخير',
+  kLast: 'طلبات كيتا يوم', kDrv: 'سواق اشتغل', kMonth: 'من أول الشهر', kVs: 'عن نفس الأيام الشهر اللي فات', kWeek: 'آخر 7 أيام', kVsW: 'عن الأسبوع اللي قبله', kNeed: 'مستني قرارك', kNeedP: 'طلب معلّق', kMaint: 'بلاغ صيانة مفتوح',
+  stale: 'بيانات كيتا واقفة عند {d}. الأرقام اللي تحت لحد اليوم ده.', prio: 'محتاج منك النهارده', prioBy: 'تحليل يوم {d}', docsT: 'مستندات قربت تخلص', dropT: 'سواقين طلباتهم نزلت', myDay: 'مهامي النهارده', allGood: 'مفيش حاجة مستعجلة', noTasks: 'مفيش مهام هنا', noTasksP: 'اكتب المهمة فوق، أو حوّل أي رسالة لمهمة من قايمتها',
+  mkTask: 'اعملها مهمة', mkDone: 'اتعملت مهمة', waN: 'واتساب ({n})', wa: 'واتساب', sendWa: 'ابعت على واتساب', showAll: 'اعرض الكل ({n})', daysLeft: 'باقي {n} يوم', expired: 'منتهي من {n} يوم', expToday: 'بيخلص النهارده',
+  civil: 'البطاقة المدنية', health: 'الكارت الصحي', license: 'رخصة القيادة', newTask: 'مهمة جديدة', newReq: 'طلب جديد', quick: 'اكتب مهمة… مثلاً: كلّم شركة التأمين بكرة الساعة 5 @رودرا', add: 'إضافة',
+  tMine: 'مهامي', tBy: 'كلّفت بيها', tTeam: 'كل الفريق', gLate: 'متأخرة', gToday: 'النهارده', gNext: 'الجاية', gNone: 'من غير ميعاد', gDone: 'خلصت',
+  st_open: 'جديدة', st_doing: 'شغال عليها', st_done: 'خلصت', st_cancelled: 'اتلغت', p_normal: 'عادية', p_high: 'مهمة', p_urgent: 'عاجلة',
+  tTitle: 'المهمة', tNotes: 'تفاصيل', tWho: 'المسؤول', tDue: 'الميعاد', tPrio: 'الأهمية', tRep: 'تتكرر', r_: 'لأ', r_daily: 'كل يوم', r_weekly: 'كل أسبوع', r_monthly: 'كل شهر', steps: 'خطوات', addStep: 'أضف خطوة واضغط Enter', drivers3: 'سواقين مرتبطين', addDrv: 'دوّر بالاسم أو الكود', nobody: 'محدش',
+  comments: 'المتابعة', comment: 'اكتب تحديث…', ev_created: 'عمل المهمة', ev_status: 'غيّر الحالة لـ {b}', ev_assign: 'كلّف {b}', ev_due: 'غيّر الميعاد', cancelT: 'إلغاء المهمة', cancelTP: 'المهمة هتختفي من القوايم.', srcMsg: 'افتح الرسالة الأصلية', viewList: 'قايمة', viewBoard: 'لوحة',
+  aPend: 'مستنية قرار', aDone: 'اتقررت', k_leave: 'إجازة', k_advance: 'سلفة', k_expense: 'مصروف', k_purchase: 'شراء', k_maintenance: 'صيانة', k_other: 'أخرى', approve3: 'موافقة', reject3: 'رفض', startFix: 'بدأنا فيها', fixed: 'اتصلحت', noAppr: 'مفيش طلبات مستنية', noApprP: 'أي طلب جديد هيظهر هنا وهيوصلك إشعار',
+  days3: '{n} يوم', hDup: 'مكرر: نفس الطلب متقدم مرتين', hOver: '{n} سواق تاني طالب إجازة في نفس الفترة', hOrd: 'عمل {n} طلب الشهر ده', hLoan: 'عليه سلفة باقي منها {n} د.ك', waiting: 'مستني من {n} يوم', apQ: 'الموافقة على الطلب؟', note3: 'ملاحظة (اختياري)', reason3: 'سبب الرفض', amt: 'المبلغ (د.ك)', amtOk: 'المبلغ المعتمد (د.ك)', decided: 'القرار اتسجل', tellHim: 'بلّغ السواق', st_approved: 'اتوافق عليه', st_rejected: 'اترفض', by3: 'بواسطة', adminOnly: 'الطلبات المالية بيقررها المدير العام بس', cancelReq: 'اسحب الطلب', inst: 'على {n} قسط', st_in_progress: 'شغالين فيها',
+  rq1: 'ضغط شغل في نفس الفترة', rq2: 'مكرر', rq3: 'محتاجين نتكلم الأول', from3: 'من', to3: 'إلى', rTitle: 'عنوان الطلب', rKind: 'نوع الطلب', send3: 'إرسال', reqSent: 'الطلب اتبعت للإدارة',
+  waT: 'رسالة واتساب', waP: 'واتساب بيفتح والرسالة مكتوبة، وانت اللي بتدوس إرسال.', waOpen: 'افتح واتساب', waNext: 'التالي: {n}', waNo: 'مالوش رقم متسجل', waSent: 'اتفتحت', waMany: '{a} من {b}', waName: 'كلمة {name} بتتبدل باسم كل واحد', waPick: 'اختار الشخص أو الجروب',
+  dMtd: 'الشهر ده', dPm: 'نفس الأيام الشهر اللي فات', dDays: 'أيام شغل', dOn: 'في الميعاد', dLast: 'آخر نشاط', d14: 'آخر 14 يوم', dCar: 'السيارة', call3: 'اتصال', aboutDrv: 'مهمة عنه', dReq: '{n} طلب معلّق', dMn: '{n} بلاغ صيانة', dTk: '{n} مهمة مفتوحة', noRadar: 'مفيش بيانات كيتا للسواق ده',
+  palP: 'دوّر على سواق، نمرة عربية، زميل، مهمة أو رسالة…', palPg: 'الصفحات', palDrv: 'السواقين', palPpl: 'الفريق', palTk: 'المهام', palCh: 'المحادثات', palMs: 'الرسائل', palAct: 'إجراءات', noRes: 'مفيش نتايج', errAmt: 'اكتب المبلغ', errDates: 'اختار تاريخ البداية والنهاية', errDone: 'الطلب ده اتقرر فيه قبل كده', errReason: 'اكتب سبب الرفض', errAdm: 'القرار ده للمدير العام بس', errBadAmt: 'المبلغ المعتمد لازم يكون أقل من أو يساوي المطلوب', step3: '{a} من {b} خطوات', openAppr: 'افتح الطلبات', kwOrders: 'طلبات', loadErr: 'مقدرتش أحمّل البيانات. جرّب تاني', retry: 'جرّب تاني', prevPart: 'اتعمل',
+});
+Object.assign(T.en, {
+  today3: 'Today', tasks: 'Tasks', approvals: 'Approvals', myReqs: 'My requests', more3: 'More', gm: 'Good morning', ga: 'Good afternoon',
+  kLast: 'Keeta orders on', kDrv: 'drivers worked', kMonth: 'Month to date', kVs: 'vs same days last month', kWeek: 'Last 7 days', kVsW: 'vs previous week', kNeed: 'Waiting for you', kNeedP: 'pending requests', kMaint: 'open maintenance reports',
+  stale: 'Keeta data stops at {d}. Figures below run up to that day.', prio: 'Needs you today', prioBy: 'Analysis of {d}', docsT: 'Documents expiring', dropT: 'Drivers with fewer orders', myDay: 'My tasks today', allGood: 'Nothing urgent', noTasks: 'No tasks here', noTasksP: 'Type one above, or turn any message into a task from its menu',
+  mkTask: 'Make a task', mkDone: 'Task created', waN: 'WhatsApp ({n})', wa: 'WhatsApp', sendWa: 'Send on WhatsApp', showAll: 'Show all ({n})', daysLeft: '{n} days left', expired: 'Expired {n} days ago', expToday: 'Expires today',
+  civil: 'Civil ID', health: 'Health card', license: 'Driving licence', newTask: 'New task', newReq: 'New request', quick: 'Type a task… e.g. Call the insurer tomorrow at 5 @Rudra', add: 'Add',
+  tMine: 'Mine', tBy: 'Assigned by me', tTeam: 'Whole team', gLate: 'Overdue', gToday: 'Today', gNext: 'Upcoming', gNone: 'No due date', gDone: 'Done',
+  st_open: 'New', st_doing: 'In progress', st_done: 'Done', st_cancelled: 'Cancelled', p_normal: 'Normal', p_high: 'High', p_urgent: 'Urgent',
+  tTitle: 'Task', tNotes: 'Details', tWho: 'Assignee', tDue: 'Due', tPrio: 'Priority', tRep: 'Repeats', r_: 'No', r_daily: 'Daily', r_weekly: 'Weekly', r_monthly: 'Monthly', steps: 'Steps', addStep: 'Add a step and press Enter', drivers3: 'Linked drivers', addDrv: 'Search by name or code', nobody: 'Nobody',
+  comments: 'Updates', comment: 'Write an update…', ev_created: 'created the task', ev_status: 'changed status to {b}', ev_assign: 'assigned {b}', ev_due: 'changed the due date', cancelT: 'Cancel task', cancelTP: 'The task will leave all lists.', srcMsg: 'Open original message', viewList: 'List', viewBoard: 'Board',
+  aPend: 'Waiting', aDone: 'Decided', k_leave: 'Leave', k_advance: 'Advance', k_expense: 'Expense', k_purchase: 'Purchase', k_maintenance: 'Maintenance', k_other: 'Other', approve3: 'Approve', reject3: 'Reject', startFix: 'In progress', fixed: 'Fixed', noAppr: 'Nothing waiting', noApprP: 'New requests show up here and you get a notification',
+  days3: '{n} days', hDup: 'Duplicate: same request sent twice', hOver: '{n} other drivers asked for leave in the same period', hOrd: '{n} orders this month', hLoan: 'Has {n} KD left on an advance', waiting: 'Waiting {n} days', apQ: 'Approve this request?', note3: 'Note (optional)', reason3: 'Reason for rejecting', amt: 'Amount (KD)', amtOk: 'Approved amount (KD)', decided: 'Decision saved', tellHim: 'Tell the driver', st_approved: 'Approved', st_rejected: 'Rejected', by3: 'by', adminOnly: 'Money requests are decided by the admin only', cancelReq: 'Withdraw request', inst: 'over {n} installments', st_in_progress: 'In progress',
+  rq1: 'Busy period', rq2: 'Duplicate', rq3: 'Let’s talk first', from3: 'From', to3: 'To', rTitle: 'Request title', rKind: 'Request type', send3: 'Send', reqSent: 'Request sent to management',
+  waT: 'WhatsApp message', waP: 'WhatsApp opens with the message written. You press send.', waOpen: 'Open WhatsApp', waNext: 'Next: {n}', waNo: 'No number on file', waSent: 'Opened', waMany: '{a} of {b}', waName: '{name} becomes each person’s name', waPick: 'Pick a person or group',
+  dMtd: 'This month', dPm: 'Same days last month', dDays: 'Days worked', dOn: 'On time', dLast: 'Last active', d14: 'Last 14 days', dCar: 'Vehicle', call3: 'Call', aboutDrv: 'Task about driver', dReq: '{n} pending requests', dMn: '{n} maintenance reports', dTk: '{n} open tasks', noRadar: 'No Keeta data for this driver',
+  palP: 'Search a driver, plate, teammate, task or message…', palPg: 'Pages', palDrv: 'Drivers', palPpl: 'Team', palTk: 'Tasks', palCh: 'Chats', palMs: 'Messages', palAct: 'Actions', noRes: 'No results', errAmt: 'Enter the amount', errDates: 'Choose start and end dates', errDone: 'This request was already decided', errReason: 'Write a reason for rejecting', errAdm: 'Only the admin can decide this', errBadAmt: 'Approved amount can’t be more than requested', step3: '{a} of {b} steps', openAppr: 'Open requests', kwOrders: 'orders', loadErr: 'Couldn’t load the data. Try again', retry: 'Try again', prevPart: 'done',
+});
+Object.assign(S, { tasks: new Map(), appr: [], day: null, tTab: 'mine', tView: store.get('tView', 'list'), aTab: 'p', aKind: 'all' });
+const isTeam = () => !!S.me && !isExternal(), isLead = () => isTeam() && ['admin', 'manager'].includes(S.me.role);
+const n3 = v => Number(v || 0).toLocaleString('en-US'), loc3 = () => LANG === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB';
+const d3 = (d, o = { day: 'numeric', month: 'short' }) => d ? new Date(String(d).length === 10 ? d + 'T12:00:00+03:00' : d).toLocaleDateString(loc3(), { ...o, timeZone: KW_TZ }) : '';
+const tm3 = d => new Date(d).toLocaleTimeString(loc3(), { hour: 'numeric', minute: '2-digit', timeZone: KW_TZ });
+const toKW = iso => iso ? new Date(iso).toLocaleString('sv-SE', { timeZone: KW_TZ }).slice(0, 16).replace(' ', 'T') : '', fromKW = v => v ? new Date(v + ':00+03:00').toISOString() : null;
+const first3 = n => { const x = String(n || '').trim().split(/\s+/)[0] || ''; return /^[A-Z]+$/.test(x) ? x[0] + x.slice(1).toLowerCase() : x; };
+const nice3 = n => /[a-z؀-ۿ]/.test(n || '') ? n : String(n || '').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+const codes3 = s => esc(s).replace(/\bSA\d{4,5}\b/g, c => isLead() ? `<button class="c-link" data-drv="${c}">${c}</button>` : c);
+const busy3 = `<div style="text-align:center;padding:44px"><i class="spin" style="color:var(--muted)"></i></div>`;
+const dir3 = s => /[\u0600-\u06ff]/.test(s || '') ? 'rtl' : 'ltr';
+const agoDays = d => Math.floor((Date.now() - new Date(d)) / 864e5);
+
+/* ─────────── backend ─────────── */
+Object.assign(SupaBackend.prototype, {
+  async rpc3(fn, p) { const { data, error } = await this.sb.rpc(fn, p); this.err(error); return data; },
+  today() { return this.rpc3('cx_today'); },
+  approvals(done) { return this.rpc3('cx_approvals', { p_done: !!done }); },
+  decide(r, action, note, amount) { return this.rpc3('cx_decide', { p_src: r.src, p_id: r.id, p_action: action, p_note: note || null, p_amount: amount ?? null }); },
+  reqCreate(f) { return this.rpc3('cx_request_create', { p_kind: f.kind, p_title: f.title, p_details: f.details || null, p_amount: f.amount ? +f.amount : null, p_from: f.from || null, p_to: f.to || null }); },
+  reqCancel(id) { return this.rpc3('cx_request_cancel', { p_id: +id }); },
+  async tasksAll() { const { data, error } = await this.sb.from('cx_tasks').select('*').or(`status.in.(open,doing),done_at.gte.${new Date(Date.now() - 14 * 864e5).toISOString()}`).neq('status', 'cancelled').order('created_at', { ascending: false }).limit(800); this.err(error); return data || []; },
+  async taskGet(id) { const { data } = await this.sb.from('cx_tasks').select('*').eq('id', id).maybeSingle(); return data; },
+  async taskAdd(x) { const { data, error } = await this.sb.from('cx_tasks').insert({ ...x, created_by: this.uid }).select().single(); this.err(error); return data; },
+  async taskUpd(id, p) { const { data, error } = await this.sb.from('cx_tasks').update(p).eq('id', id).select().single(); this.err(error); return data; },
+  async taskEvents(id) { const { data, error } = await this.sb.from('cx_task_events').select('*').eq('task_id', id).order('id').limit(200); this.err(error); return data || []; },
+  async taskComment(id, body) { const { error } = await this.sb.from('cx_task_events').insert({ task_id: id, user_id: this.uid, kind: 'comment', body }); this.err(error); },
+  drvSearch(q) { return this.rpc3('cx_driver_search', { p_q: q || '', p_ids: null }); },
+  drvByIds(ids) { return this.rpc3('cx_driver_search', { p_q: null, p_ids: ids }); },
+  drvCard(id) { return this.rpc3('cx_driver_card', { p_id: id }); },
+  watch3(cb) {
+    const ch = this.sb.channel('cx3-' + this.uid.slice(0, 8))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cx_tasks' }, p => cb('task', p.eventType, p.new))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cx_requests' }, p => cb('req', p.eventType, p.new))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cx_task_events' }, p => cb('ev', p.eventType, p.new)).subscribe();
+    this.channels.push(ch);
+  },
+});
+Object.assign(DemoBackend.prototype, {
+  _y() {
+    if (this.y) return this.y; const H = 36e5, now = Date.now(), iso = h => new Date(now + h * H).toISOString(), day = n => new Date(now + n * 24 * H).toISOString().slice(0, 10), me = this.uidMe;
+    const D = [['SA1003', 'BIKASH THAPA', 'keeta'], ['SA1008', 'ARJUN NAIR', 'keeta'], ['SA1012', 'RAVI SHANKAR', 'keeta'], ['SA1020', 'SAMUEL OKORO', 'keeta'], ['SA10062', 'KUMAR RAI', 'homy']].map(([id, name, partner], i) => ({ id, name, partner, sim: i === 3 ? '' : String(50000010 + i), car: '4/78' + (10 + i), status: 'active' }));
+    const tk = (title, o) => ({ id: uid(), title, notes: null, status: 'open', priority: 'normal', assignee: me, created_by: 'u-ali', due_at: null, repeat: null, checklist: [], driver_ids: [], source: null, created_at: iso(-30), updated_at: iso(-3), ...o });
+    return this.y = { D, ev: [], tasks: [tk('تجديد البطاقة المدنية لـ 3 سواقين', { due_at: iso(-20), priority: 'urgent', driver_ids: ['SA1003', 'SA1008'], checklist: [{ t: 'تجهيز الأوراق', d: true }, { t: 'حجز الموعد', d: false }] }), tk('مراجعة فاتورة كيتا', { due_at: iso(3), assignee: 'u-sara' }), tk('سحب تقرير كيتا', { due_at: iso(2), repeat: 'daily' }), tk('جرد العهدة الشهري', { status: 'doing', assignee: 'u-khaled', due_at: iso(60), priority: 'high' }), tk('تحديث كشف كروت البنزين', { status: 'done', done_at: iso(-5), done_by: me })],
+      ap: [{ src: 'drv', id: '20', kind: 'leave', who: 'SAMUEL OKORO', did: 'SA1020', sim: '50000013', partner: 'keeta', details: 'Vacation', from: day(60), to: day(90), days: 31, sub: 'annual', status: 'pending', at: iso(-24 * 19), can: true, orders: 83, dup: 1, overlap: 3 },
+        { src: 'cx', id: '5', kind: 'advance', who: 'سارة الرشيدي', uid: 'u-sara', title: 'سلفة شخصية', amount: 150, details: 'ظرف عائلي', status: 'pending', at: iso(-6), can: true },
+        { src: 'maint', id: '317', kind: 'maintenance', who: 'ARJUN NAIR', did: 'SA1008', sim: '50000011', partner: 'keeta', details: 'My car needs new brake pads', sub: 'brakes', sev: 'critical', plate: '4/7811', status: 'open', at: iso(-50), can: true }], apd: [] };
+  },
+  async today() {
+    const y = this._y(), me = this.mem.find(m => m.user_id === this.uidMe), lead = ['admin', 'manager'].includes(me.role), td = new Date().toISOString().slice(0, 10), day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+    const b = { lead, today: td, mine: 0, late: 0, myreq: 0 }; if (!lead) return b;
+    const tr = [430, 452, 401, 377, 390, 420, 445, 462, 470, 438, 601, 525, 381, 359].map((o, i) => [day(i - 15), o]);
+    return { ...b, last: day(-2), orders: 359, drivers: 33, mtd: 10578, pmtd: 8723, w1: 3158, w0: 2695, trend: tr, drop: [{ id: 'SA1020', name: 'SAMUEL OKORO', sim: '', a0: 64, a1: 0 }, { id: 'SA1012', name: 'RAVI SHANKAR', sim: '50000012', a0: 92, a1: 51 }],
+      ins: { day: td, as_of: day(-2), summary: 'الطلبات أعلى من نفس الأيام الشهر اللي فات، وآخر 7 أيام أحسن من الأسبوع اللي قبله.', items: [{ area: 'documents', title: 'بطاقة مدنية منتهية لسواق، و2 هتخلص خلال 7 أيام', detail: 'بطاقة SA10062 منتهية من يومين، وSA1003 وSA1008 باقي لهم 7 أيام.', action: 'ابدأ تجديد SA10062 النهارده، وجهّز أوراق الباقي.', severity: 'high', driver_ids: ['SA10062', 'SA1003', 'SA1008'] }, { area: 'requests', title: '3 طلبات معلّقة، أقدمها من 19 يوم', detail: 'منهم طلب إجازة مكرر.', action: 'رد عليهم النهارده.', severity: 'medium', driver_ids: [] }, { area: 'orders', title: 'سواق واقف من 13 يوم', detail: 'SA1020 عمل 83 طلب الشهر ده وآخر أسبوع صفر.', action: 'كلّمه واعرف وضعه.', severity: 'medium', driver_ids: ['SA1020'] }] },
+      docs: [{ id: 'SA10062', name: 'KUMAR RAI', sim: '50000014', doc: 'civil', exp: day(-2), days: -2 }, { id: 'SA1003', name: 'BIKASH THAPA', sim: '50000010', doc: 'civil', exp: day(7), days: 7 }, { id: 'SA1008', name: 'ARJUN NAIR', sim: '50000011', doc: 'health', exp: day(22), days: 22 }], appr: y.ap.filter(a => a.src !== 'maint').length, maint: 1, maint_hot: 1, team_late: 1 };
+  },
+  async approvals(done) { const y = this._y(); return (done ? y.apd : y.ap).map(x => ({ ...x })); },
+  async decide(r, action, note, amount) { const y = this._y(), i = y.ap.findIndex(x => x.src === r.src && x.id === r.id); if (action === 'reject' && !note) throw new Error('reason_required'); if (i < 0) throw new Error('already_handled'); if (action === 'start') { y.ap[i].status = 'in_progress'; return; } const x = y.ap.splice(i, 1)[0]; y.apd.unshift({ ...x, status: action === 'approve' ? (x.src === 'maint' ? 'done' : 'approved') : 'rejected', note, amount: amount ?? x.amount, by: this.mem.find(m => m.user_id === this.uidMe).display_name, done_at: new Date().toISOString(), can: false }); },
+  async reqCreate(f) { const y = this._y(), r = { src: 'cx', id: uid(), kind: f.kind, who: this.mem.find(m => m.user_id === this.uidMe).display_name, uid: this.uidMe, mine: true, title: f.title, details: f.details, amount: +f.amount || null, from: f.from, to: f.to, status: 'pending', at: new Date().toISOString(), can: true }; y.ap.unshift(r); this._w && this._w('req', 'INSERT', r); return r; },
+  async reqCancel(id) { const y = this._y(); y.ap = y.ap.filter(x => x.id !== id); },
+  async tasksAll() { return this._y().tasks.filter(x => x.status !== 'cancelled').map(x => ({ ...x })); }, async taskGet(id) { return this._y().tasks.find(x => x.id === id); },
+  async taskAdd(x) { const r = { status: 'open', priority: 'normal', checklist: [], driver_ids: [], id: uid(), created_by: this.uidMe, created_at: new Date().toISOString(), ...x }; this._y().tasks.unshift(r); this._y().ev.push({ task_id: r.id, user_id: this.uidMe, kind: 'created', created_at: r.created_at }); return { ...r }; },
+  async taskUpd(id, p) { const r = this._y().tasks.find(x => x.id === id); if (p.status && p.status !== r.status) this._y().ev.push({ task_id: id, user_id: this.uidMe, kind: 'status', body: p.status, created_at: new Date().toISOString() }); Object.assign(r, p, p.status ? { done_at: p.status === 'done' ? new Date().toISOString() : null } : {}); return { ...r }; },
+  async taskEvents(id) { return this._y().ev.filter(e => e.task_id === id); }, async taskComment(id, body) { this._y().ev.push({ task_id: id, user_id: this.uidMe, kind: 'comment', body, created_at: new Date().toISOString() }); },
+  async drvSearch(q) { q = q.toLowerCase(); return this._y().D.filter(d => !q || (d.name + d.id + d.car + d.sim).toLowerCase().includes(q)); }, async drvByIds(ids) { return this._y().D.filter(d => ids.includes(d.id)); },
+  async drvCard(id) { const d = this._y().D.find(x => x.id === id); return d && { ...d, last: new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10), mtd: 236, pmtd: 210, days: 24, on_time: .94, last_active: new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10), trend: [9, 11, 0, 12, 10, 8, 13, 11, 9, 0, 14, 12, 10, 11].map((o, i) => [new Date(Date.now() - (15 - i) * 864e5).toISOString().slice(0, 10), o]), docs: [{ doc: 'civil', exp: '2027-01-06', days: 7 }], reqs: 1, maint: 0, tasks: 1 }; },
+  watch3(cb) { this._w = cb; },
+});
+
+/* ─────────── errors ─────────── */
+const _errMsg3 = errMsg;
+errMsg = e => { const m = String(e?.message || e || ''); const k = { amount_required: 'errAmt', dates_required: 'errDates', already_handled: 'errDone', reason_required: 'errReason', admin_only: 'errAdm', bad_amount: 'errBadAmt' }; for (const x in k) if (m.includes(x)) return t(k[x]); if (/Already handled/.test(m)) return t('errDone'); return _errMsg3(e); };
+const fail3 = e => toast(errMsg(e), 'err');
+
+/* ─────────── nav ─────────── */
+NAV = () => isTeam() ? [['today', 'home', t('today3')], ['chats', 'chat', t('chats')], ['tasks', 'task', t('tasks')], ['approvals', 'stamp', isLead() ? t('approvals') : t('myReqs')], ['anns', 'ann', t('anns')], ['people', 'users', t('people')], ['work', 'grid', t('work')], ['calls', 'phone', t('calls')], ...(S.me.role === 'admin' ? [['admin', 'shield', t('admin')]] : [])]
+  : [['chats', 'chat', t('chats')], ['anns', 'ann', t('anns')], ['people', 'users', t('people')], ['calls', 'phone', t('calls')]];
+const myOpen = () => [...S.tasks.values()].filter(x => ['open', 'doing'].includes(x.status) && (x.assignee === S.me.user_id || (!x.assignee && x.created_by === S.me.user_id)));
+const isLate = x => ['open', 'doing'].includes(x.status) && x.due_at && new Date(x.due_at) < Date.now();
+const _navBadge = navBadge;
+navBadge = v => {
+  if (v === 'tasks') { const o = myOpen(), l = o.filter(isLate).length; return l ? `<span class="badge red">${l}</span>` : o.length ? `<span class="badge">${o.length}</span>` : ''; }
+  if (v === 'approvals') { const n = S.appr.filter(a => a.can && a.src !== 'maint').length; return n ? `<span class="badge red">${n}</span>` : ''; }
+  return _navBadge(v);
+};
+const _renderRail = renderRail;
+renderRail = function () {
+  _renderRail(); if (!isTeam()) return;
+  const b = $('#bnav [data-v="me"]'), rest = NAV().slice(4); if (!b) return;
+  b.innerHTML = `${ic('menu')}<span>${t('more3')}</span>${rest.map(r => navBadge(r[0])).find(Boolean) || ''}`; b.classList.toggle('on', rest.some(r => r[0] === S.view));
+  b.onclick = () => sheet(`${rest.map(([v, i, l]) => `<button class="menu-it" data-v="${v}">${ic(i)}<span class="grow" style="text-align:start">${l}</span>${navBadge(v)}</button>`).join('')}<button class="menu-it" data-v="set">${ic('sliders')}${t('settings')}</button>`,
+    (r, close) => $$('[data-v]', r).forEach(x => x.onclick = () => { close(); x.dataset.v === 'set' ? openSettings() : go(x.dataset.v); }));
+  FX.slideIndicator($('#bnav'), 'button.on', 'bnav-ind', 'x');
+};
+const _renderPage3 = renderPage;
+renderPage = function (v) {
+  const main = $('#main'); main.className = 'page';
+  if (v === 'today') return pageToday(main); if (v === 'tasks') return pageTasks(main); if (v === 'approvals') return pageAppr(main);
+  return _renderPage3(v);
+};
+const loadTasks = async () => { S.tasks = new Map((await B.tasksAll()).map(x => [x.id, x])); };
+const loadAppr = async () => { S.appr = await B.approvals(false) || []; };
+const redraw3 = debounce(() => { renderRail(); if (S.view === 'tasks') S._tDraw?.(); if (S.view === 'approvals') S._aDraw?.(); if (S.view === 'today') S._dDraw?.(); }, 60);
+const _openConv3 = openConv;
+openConv = async function (id, o) { const pg = !['chats', 'anns'].includes(S.view); const p = _openConv3(id, o); if (pg && ['chats', 'anns'].includes(S.view)) renderSide(); return p; };
+function nav3(q) {
+  const p = new URLSearchParams(q || ''); if (!isTeam()) return;
+  if (p.get('task')) { if (!['tasks', 'today'].includes(S.view)) go('tasks'); return openTask(p.get('task')); }
+  if (['today', 'tasks', 'approvals'].includes(p.get('v'))) go(p.get('v'));
+}
+const _startApp3 = startApp;
+startApp = async function () {
+  await _startApp3(); if (!isTeam()) return;
+  await Promise.all([loadTasks(), loadAppr()]).catch(e => console.warn('[cx3]', e));
+  renderRail();
+  if (Q0.get('task') || Q0.get('v')) { if (Q0.get('v') !== 'anns') nav3(Q0.toString()); }
+  else if (!Q0.get('c') && !Q0.get('call') && !Call.ring && !Call.cur) go('today');
+  B.watch3((k, type, row) => {
+    if (k === 'task' && row?.id) { const old = S.tasks.get(row.id); row.status === 'cancelled' ? S.tasks.delete(row.id) : S.tasks.set(row.id, row);
+      if (type === 'INSERT' && row.assignee === S.me.user_id && row.created_by !== S.me.user_id && !old) { toastMsg({ title: t('newTask'), body: row.title, who: memberOf(row.created_by), onClick: () => openTask(row.id) }); Sound.msg(); } }
+    if (k === 'ev' && row && S._tOpen === row.task_id) S._tEv?.();
+    if (k === 'req') loadAppr().then(redraw3).catch(() => {});
+    redraw3();
+  });
+  setInterval(() => { if (document.hidden) return; loadAppr().then(redraw3).catch(() => {}); if (S.view === 'today') S._dLoad?.(); }, 180000);
+};
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'nav') nav3(e.data.url); });
+
+/* ─────────── WhatsApp ─────────── */
+const waNum = s => { let d = String(s || '').replace(/\D/g, '').replace(/^00/, ''); return d.length === 8 ? '965' + d : d.length >= 10 ? d : ''; };
+const waUrl = (num, txt) => `https://wa.me/${num || ''}?text=${encodeURIComponent(txt)}`;
+const WA = {
+  hello: { en: 'Hi {name}, ', ar: 'أهلاً {name}، ' },
+  docs: { en: 'Hi {name}, your {doc} expires on {date}. Please pass by the office or call me this week so we can start the renewal early. Thank you.', ar: 'أهلاً {name}، {doc} بتاعتك هتخلص يوم {date}. ياريت تعدّي على المكتب أو تكلمني الأسبوع ده عشان نبدأ التجديد بدري. شكراً ليك.' },
+  drop: { en: 'Hi {name}, I noticed you had fewer orders this week. Is everything okay? Let me know if there is anything I can help with.', ar: 'أهلاً {name}، لاحظت إن طلباتك أقل الأسبوع ده. كله تمام؟ لو فيه أي حاجة أقدر أساعد فيها قولّي.' },
+  approved: { en: 'Hi {name}, your {kind} request was approved. {note}', ar: 'أهلاً {name}، طلب ال{kind} بتاعك اتوافق عليه. {note}' },
+  rejected: { en: 'Hi {name}, we could not approve your {kind} request this time. {note} Feel free to talk to me about it.', ar: 'أهلاً {name}، للأسف مقدرناش نوافق على طلب ال{kind} المرة دي. {note} لو حابب نتكلم فيه أنا موجود.' },
+  fixed: { en: 'Hi {name}, the maintenance on your vehicle is done. Please tell me if anything is still not right.', ar: 'أهلاً {name}، صيانة عربيتك خلصت. لو لسه فيه أي حاجة مش مظبوطة قولّي.' },
+  start: { en: 'Hi {name}, we received your maintenance report and we are working on it.', ar: 'أهلاً {name}، بلاغ الصيانة بتاعك وصل وشغالين عليه.' },
+};
+function waModal(people, tpl = 'hello', vars) {
+  let lg = store.get('waLang', 'en'), i = 0; const done = new Set(), many = people.length > 1;
+  const fill = (s, p) => { const v = { ...(typeof vars === 'function' ? vars(p, lg) : vars || {}), name: first3(p.name) }; return s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? (k === 'note' ? '' : m)).replace(/ {2,}/g, ' ').trim(); };
+  const base = () => { const s = WA[tpl][lg]; return many ? s : fill(s, people[0]) + (tpl === 'hello' ? ' ' : ''); };
+  const ok = people.map((p, k) => waNum(p.sim) ? k : -1).filter(k => k >= 0); i = ok[0] ?? 0;
+  const ov = modal(`${ic('wa', 'ico-s')} ${t('waT')}`, `<p class="muted" style="font-size:13px;margin-bottom:10px">${t('waP')}</p><div class="tabs" id="waL"><button data-l="en">English</button><button data-l="ar">العربية</button></div>
+    <textarea class="textarea" id="waX" style="min-height:120px"></textarea>${many ? `<p class="muted" style="font-size:12px;margin:6px 2px 0">${esc(t('waName'))}</p>` : ''}<div id="waR" class="wa-r"></div>`, { foot: `<a class="btn btn-wa" id="waGo" target="_blank" rel="noopener"></a>` });
+  const x = $('#waX', ov), go3 = $('#waGo', ov);
+  const paint = () => {
+    $$('[data-l]', ov).forEach(b => b.classList.toggle('on', b.dataset.l === lg)); x.dir = lg === 'ar' ? 'rtl' : 'ltr';
+    $('#waR', ov).innerHTML = people.map((p, k) => { const nn = waNum(p.sim); return `<button class="wa-p ${k === i && nn ? 'on' : ''}" data-k="${k}" ${nn ? '' : 'disabled'}><b dir="auto">${esc(nice3(p.name))}</b><small dir="ltr">${nn ? '+' + nn.replace(/^965/, '965 ') : t('waNo')}</small>${done.has(k) ? `<span class="tag ok">${t('waSent')}</span>` : ''}</button>`; }).join('');
+    $$('.wa-p', ov).forEach(b => b.onclick = () => { i = +b.dataset.k; paint(); });
+    const p = people[i], nn = waNum(p?.sim); go3.style.display = nn ? '' : 'none'; if (nn) { go3.href = waUrl(nn, fill(x.value, p)); go3.innerHTML = `${ic('wa')}${many ? t('waNext', { n: `<bdi>${esc(first3(p.name))}</bdi>` }) + ` · ${t('waMany', { a: Math.min(done.size + 1, ok.length), b: ok.length })}` : t('waOpen')}`; }
+  };
+  const drafts = {}; x.value = base(); x.oninput = paint; $$('[data-l]', ov).forEach(b => b.onclick = () => { drafts[lg] = x.value; lg = b.dataset.l; store.set('waLang', lg); x.value = drafts[lg] ?? base(); paint(); });
+  go3.onclick = () => { done.add(i); setTimeout(() => { const nx = ok.find(k => !done.has(k)); if (nx == null) { if (many) toast(t('done')); return ov.close(); } i = nx; paint(); }, 400); };
+  paint(); return ov;
+}
+const waDrivers = async (ids, tpl, vars) => { try { const ds = await B.drvByIds(ids); if (!ds.length) return toast(t('noRes'), 'info'); ds.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)); waModal(ds, tpl, vars); } catch (e) { fail3(e); } };
+const waShare = txt => window.open(waUrl('', txt), '_blank', 'noopener');
+const docVars = docs => (p, lg) => { const d = docs.find(x => x.id === p.id); return d ? { doc: T[lg][d.doc], date: d.exp } : {}; };
+
+/* ─────────── quick parse: «كلّم التأمين بكرة الساعة 5 @رودرا !» ─────────── */
+const WD = [['الأحد', 'الاحد', 'sunday'], ['الاثنين', 'الإثنين', 'الاتنين', 'monday'], ['الثلاثاء', 'التلات', 'tuesday'], ['الأربعاء', 'الاربعاء', 'الأربع', 'الاربع', 'wednesday'], ['الخميس', 'thursday'], ['الجمعة', 'friday'], ['السبت', 'saturday']];
+function parseQuick(raw) {
+  let s = ' ' + raw.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)) + ' ', out = { priority: 'normal' }, day = null, hh = null, mm = 0;
+  const cut = re => { const m = s.match(re); if (m) s = s.replace(m[0], ' '); return m; };
+  const kw = toKW(new Date().toISOString()), base = n => { const d = new Date(kw.slice(0, 10) + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  if (cut(/\s(عاجل|ضروري|urgent|!+)(?=\s)/i)) out.priority = 'urgent';
+  const at = cut(/\s@([^\s@]+)/); if (at) { const q = at[1].toLowerCase(), m = [...S.members.values()].find(x => x.status === 'active' && x.dept !== 'partners' && !x.org_id && x.display_name.toLowerCase().split(/\s+/).some(w => w.startsWith(q))); m ? out.assignee = m.user_id : s += at[0]; }
+  if (cut(/\s(بعد بكرة|بعد بكره|day after tomorrow)(?=\s)/i)) day = base(2); else if (cut(/\s(بكرة|بكره|غدا|غداً|tomorrow)(?=\s)/i)) day = base(1); else if (cut(/\s(النهاردة|النهارده|اليوم|today)(?=\s)/i)) day = base(0);
+  else { const w0 = new Date(kw.slice(0, 10) + 'T12:00:00Z').getUTCDay(); WD.forEach((ns, i) => { if (!day && cut(new RegExp(`\\s(?:يوم\\s+|on\\s+)?(${ns.join('|')})(?=\\s)`, 'i'))) day = base(((i - w0 + 7) % 7) || 7); }); }
+  const h = cut(/\s(?:الساعة|الساعه|at)\s+(\d{1,2})(?::(\d{2}))?\s*(صباحاً|صباحا|ص|مساءً|مساء|م|am|pm)?(?=\s)/i);
+  if (h && +h[1] <= 23) { hh = +h[1]; mm = +(h[2] || 0); const p = (h[3] || '').toLowerCase(); if (/^(م|pm)/.test(p)) { if (hh < 12) hh += 12; } else if (/^(ص|am)/.test(p)) { if (hh === 12) hh = 0; } else if (hh >= 1 && hh <= 7) hh += 12; }
+  if (day || hh != null) { const d = day || base(0); out.due_at = fromKW(`${d}T${String(hh ?? 18).padStart(2, '0')}:${String(mm).padStart(2, '0')}`); if (!day && new Date(out.due_at) < Date.now()) out.due_at = fromKW(`${base(1)}T${out.due_at && toKW(out.due_at).slice(11)}`); }
+  out.title = s.replace(/\s+/g, ' ').trim().slice(0, 200); return out;
+}
+
+/* ─────────── tasks ─────────── */
+const PRC = { normal: '', high: 'warn', urgent: 'red' };
+const dueTag = x => { if (!x.due_at) return ''; const late = isLate(x), td = dayKey(x.due_at) === dayKey(Date.now()); return `<span class="tag ${late ? 'red' : td ? 'warn' : ''}">${ic('clock', 'ico-s')}${td ? t('gToday') : d3(x.due_at)} · ${tm3(x.due_at)}</span>`; };
+function taskRow(x, { mini } = {}) {
+  const ck = x.checklist || [], dn = ck.filter(c => c.d).length, a = x.assignee ? memberOf(x.assignee) : null;
+  return `<div class="tk ${x.status === 'done' ? 'dn' : ''}" data-t="${x.id}" ${mini ? '' : 'draggable="true"'}><button class="tk-c" data-ck aria-label="${t('st_done')}">${x.status === 'done' ? ic('check') : ''}</button>
+    <div class="grow"><b dir="auto">${esc(x.title)}</b><div class="tk-m">${x.priority !== 'normal' ? `<span class="tag ${PRC[x.priority]}">${t('p_' + x.priority)}</span>` : ''}${x.status === 'done' ? '' : dueTag(x)}${x.status === 'doing' ? `<span class="tag ok">${t('st_doing')}</span>` : ''}${ck.length ? `<span class="tag">${dn}/${ck.length}</span>` : ''}${x.repeat ? `<span class="tag">${ic('repeat', 'ico-s')}${t('r_' + x.repeat)}</span>` : ''}${(x.driver_ids || []).slice(0, 3).map(c => `<span class="tag" dir="ltr">${esc(c)}</span>`).join('')}${(x.driver_ids || []).length > 3 ? `<span class="tag">+${x.driver_ids.length - 3}</span>` : ''}</div></div>${a ? avHTML(a, 30) : ''}</div>`;
+}
+function bindTasks(root) {
+  $$('.tk', root).forEach(el => { const id = el.dataset.t; el.onclick = e => { if (e.target.closest('[data-ck]')) { e.stopPropagation(); const x = S.tasks.get(id); return setTask(id, { status: x.status === 'done' ? 'open' : 'done' }); } openTask(id); };
+    el.ondragstart = e => { e.dataTransfer.setData('text/plain', id); el.classList.add('drag'); }; el.ondragend = () => el.classList.remove('drag'); });
+  hydrate(root);
+}
+async function setTask(id, p) { const old = S.tasks.get(id); if (old) S.tasks.set(id, { ...old, ...p }); redraw3(); try { const r = await B.taskUpd(id, p); S.tasks.set(id, r); if (p.status === 'done') { Sound.sent(); if (r.repeat) loadTasks().then(redraw3); } redraw3(); return r; } catch (e) { if (old) S.tasks.set(id, old); redraw3(); fail3(e); } }
+async function addTask(x) { try { const r = await B.taskAdd({ assignee: S.me.user_id, ...x }); S.tasks.set(r.id, r); toast(t('mkDone')); redraw3(); return r; } catch (e) { fail3(e); } }
+function quickBar() { return `<form class="qk" id="qkF">${ic('plus')}<input id="qkI" placeholder="${esc(t('quick'))}" maxlength="260" autocomplete="off" dir="auto"><button class="btn btn-primary btn-sm">${t('add')}</button></form><div id="qkP" class="qk-p"></div>`; }
+function bindQuick(root) {
+  const i = $('#qkI', root); if (!i) return;
+  i.oninput = () => { const p = parseQuick(i.value), b = []; if (p.due_at) b.push(`<span class="tag">${ic('clock', 'ico-s')}${d3(p.due_at, { weekday: 'long', day: 'numeric', month: 'short' })} · ${tm3(p.due_at)}</span>`); if (p.assignee) b.push(`<span class="tag">${esc(memberOf(p.assignee).display_name)}</span>`); if (p.priority !== 'normal') b.push(`<span class="tag red">${t('p_urgent')}</span>`); $('#qkP', root).innerHTML = b.join(''); };
+  $('#qkF', root).onsubmit = async e => { e.preventDefault(); const p = parseQuick(i.value); if (p.title.length < 2) return; i.value = ''; $('#qkP', root).innerHTML = ''; await addTask(p); };
+}
+function pageTasks(main) {
+  const tabs = [['mine', 'tMine'], ['by', 'tBy'], ...(isLead() ? [['team', 'tTeam']] : [])]; if (!tabs.some(x => x[0] === S.tTab)) S.tTab = 'mine';
+  main.innerHTML = `<div class="page-h"><h1>${t('tasks')}</h1><div class="seg3" id="tV"><button data-w="list" title="${t('viewList')}">${ic('list')}</button><button data-w="board" title="${t('viewBoard')}">${ic('board')}</button></div><button class="btn btn-primary" id="tN">${ic('plus')}${t('newTask')}</button></div>
+    <div class="page-b scroll"><div class="w3">${quickBar()}<div class="tabs" id="tT">${tabs.map(([k, l]) => `<button data-k="${k}">${t(l)}</button>`).join('')}</div><div id="tB">${busy3}</div></div></div>`;
+  const draw = S._tDraw = () => {
+    const box = $('#tB'); if (!box) return; const me = S.me.user_id;
+    $$('#tT [data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === S.tTab)); $$('#tV [data-w]').forEach(b => b.classList.toggle('on', b.dataset.w === S.tView));
+    const xs = [...S.tasks.values()].filter(x => S.tTab === 'team' ? true : S.tTab === 'by' ? x.created_by === me && x.assignee !== me : x.assignee === me || (!x.assignee && x.created_by === me));
+    const pr = { urgent: 0, high: 1, normal: 2 }; xs.sort((a, b) => (a.due_at || '9') < (b.due_at || '9') ? -1 : (a.due_at || '9') > (b.due_at || '9') ? 1 : pr[a.priority] - pr[b.priority]);
+    if (!xs.length) { box.innerHTML = `<div class="empty"><div class="art">${ic('task')}</div><h3>${t('noTasks')}</h3><p>${t('noTasksP')}</p></div>`; return; }
+    if (S.tView === 'board') {
+      box.innerHTML = `<div class="bd">${['open', 'doing', 'done'].map(st => { const l = xs.filter(x => x.status === st); return `<div class="bd-c" data-st="${st}"><h4>${t('st_' + st)}<span>${l.length}</span></h4>${l.map(x => taskRow(x)).join('')}</div>`; }).join('')}</div>`;
+      $$('.bd-c', box).forEach(c => { c.ondragover = e => { e.preventDefault(); c.classList.add('ov3'); }; c.ondragleave = () => c.classList.remove('ov3'); c.ondrop = e => { e.preventDefault(); c.classList.remove('ov3'); const id = e.dataTransfer.getData('text/plain'); if (S.tasks.get(id)?.status !== c.dataset.st) setTask(id, { status: c.dataset.st }); }; });
+    } else {
+      const tk = dayKey(Date.now()), g = { gLate: [], gToday: [], gNext: [], gNone: [], gDone: [] };
+      xs.forEach(x => g[x.status === 'done' ? 'gDone' : isLate(x) ? 'gLate' : !x.due_at ? 'gNone' : dayKey(x.due_at) === tk ? 'gToday' : 'gNext'].push(x));
+      box.innerHTML = Object.entries(g).filter(([, l]) => l.length).map(([k, l]) => `<details class="grp" ${k === 'gDone' ? '' : 'open'}><summary class="${k}">${t(k)}<span>${l.length}</span></summary>${l.map(x => taskRow(x)).join('')}</details>`).join('');
+    }
+    bindTasks(box);
+  };
+  $$('#tT [data-k]').forEach(b => b.onclick = () => { S.tTab = b.dataset.k; draw(); }); $$('#tV [data-w]').forEach(b => b.onclick = () => { S.tView = b.dataset.w; store.set('tView', S.tView); draw(); });
+  $('#tN').onclick = () => editTask({}); bindQuick(main); draw(); loadTasks().then(() => { draw(); renderRail(); }).catch(fail3);
+}
+const teamOpts = sel => `<option value="">${t('nobody')}</option>` + [...S.members.values()].filter(m => m.status === 'active' && m.dept !== 'partners' && !m.org_id).sort((a, b) => a.display_name.localeCompare(b.display_name)).map(m => `<option value="${m.user_id}" ${m.user_id === sel ? 'selected' : ''}>${esc(m.display_name)}${m.user_id === S.me.user_id ? ` (${t('you2')})` : ''}</option>`).join('');
+function taskForm(x) {
+  return `<div class="f3"><div class="field"><label>${t('tTitle')}</label><input class="input" id="fT" maxlength="200" dir="auto" value="${esc(x.title || '')}"></div>
+    <div class="f2"><div class="field"><label>${t('tWho')}</label><select class="select" id="fW">${teamOpts(x.id ? x.assignee : (x.assignee ?? S.me.user_id))}</select></div><div class="field"><label>${t('tDue')}</label><input class="input" type="datetime-local" id="fD" value="${toKW(x.due_at)}"></div>
+    <div class="field"><label>${t('tPrio')}</label><select class="select" id="fP">${['normal', 'high', 'urgent'].map(p => `<option value="${p}" ${p === x.priority ? 'selected' : ''}>${t('p_' + p)}</option>`).join('')}</select></div><div class="field"><label>${t('tRep')}</label><select class="select" id="fR">${['', 'daily', 'weekly', 'monthly'].map(p => `<option value="${p}" ${p === (x.repeat || '') ? 'selected' : ''}>${t('r_' + p)}</option>`).join('')}</select></div></div>
+    <div class="field"><label>${t('tNotes')}</label><textarea class="textarea" id="fN" maxlength="4000" dir="auto">${esc(x.notes || '')}</textarea></div>
+    <div class="field"><label>${t('steps')}</label><div id="fS"></div><input class="input" id="fSa" maxlength="160" placeholder="${t('addStep')}"></div>
+    ${isLead() ? `<div class="field"><label>${t('drivers3')}</label><div id="fV" class="tags3"></div><input class="input" id="fVa" placeholder="${t('addDrv')}" autocomplete="off"><div id="fVr"></div></div>` : ''}</div>`;
+}
+function bindForm(ov, x) {
+  const st = { ck: (x.checklist || []).map(c => ({ ...c })), dr: [...(x.driver_ids || [])] };
+  const pS = () => { $('#fS', ov).innerHTML = st.ck.map((c, i) => `<div class="stp"><button type="button" class="tk-c ${c.d ? 'on' : ''}" data-i="${i}">${c.d ? ic('check') : ''}</button><span class="grow" dir="auto">${esc(c.t)}</span><button type="button" class="ibtn sm" data-r="${i}">${ic('x')}</button></div>`).join(''); $$('[data-i]', ov).forEach(b => b.onclick = () => { st.ck[b.dataset.i].d = !st.ck[b.dataset.i].d; pS(); }); $$('[data-r]', ov).forEach(b => b.onclick = () => { st.ck.splice(b.dataset.r, 1); pS(); }); };
+  $('#fSa', ov).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const v = e.target.value.trim(); if (v && st.ck.length < 50) { st.ck.push({ t: v, d: false }); e.target.value = ''; pS(); } } }; pS();
+  if ($('#fV', ov)) { const pV = () => { $('#fV', ov).innerHTML = st.dr.map((c, i) => `<span class="tag" dir="ltr">${esc(c)}<button type="button" data-dr="${i}">${ic('x', 'ico-s')}</button></span>`).join(''); $$('[data-dr]', ov).forEach(b => b.onclick = () => { st.dr.splice(b.dataset.dr, 1); pV(); }); }; pV();
+    $('#fVa', ov).oninput = debounce(async e => { const q = e.target.value.trim(), box = $('#fVr', ov); if (q.length < 2) return box.innerHTML = ''; const r = await B.drvSearch(q).catch(() => []); box.innerHTML = r.slice(0, 5).map(d => `<button type="button" class="menu-it" data-ad="${esc(d.id)}"><b dir="ltr">${esc(d.id)}</b> ${esc(nice3(d.name))}</button>`).join(''); $$('[data-ad]', box).forEach(b => b.onclick = () => { if (!st.dr.includes(b.dataset.ad)) st.dr.push(b.dataset.ad); $('#fVa', ov).value = ''; box.innerHTML = ''; pV(); }); }, 250); }
+  return () => { const pend = $('#fSa', ov).value.trim(); if (pend) st.ck.push({ t: pend, d: false }); return { title: $('#fT', ov).value.trim(), assignee: $('#fW', ov).value || null, due_at: fromKW($('#fD', ov).value), priority: $('#fP', ov).value, repeat: $('#fR', ov).value || null, notes: $('#fN', ov).value.trim() || null, checklist: st.ck, driver_ids: st.dr }; };
+}
+function editTask(x) {
+  const ov = modal(t('newTask'), taskForm(x), { wide: true, foot: `<button class="btn btn-ghost" data-c>${t('cancel')}</button><button class="btn btn-primary" id="fOk">${t('add')}</button>` }), get = bindForm(ov, x);
+  $('[data-c]', ov).onclick = ov.close; setTimeout(() => $('#fT', ov).focus(), 60);
+  $('#fOk', ov).onclick = async e => { const f = get(); if (f.title.length < 2) return $('#fT', ov).focus(); e.target.disabled = true; const r = await addTask({ ...f, ...(x.conversation_id ? { conversation_id: x.conversation_id, message_id: x.message_id } : {}), ...(x.source ? { source: x.source } : {}) }); if (r) ov.close(); else e.target.disabled = false; };
+}
+async function openTask(id) {
+  let x = S.tasks.get(id) || await B.taskGet(id).catch(() => null); if (!x) return toast(t('notFound'), 'info');
+  const boss = x.created_by === S.me.user_id || isLead(), ck = x.checklist || [];
+  const ov = modal(`${ic('task', 'ico-s')} ${t('tTitle')}`, `<div class="tabs" id="oS">${['open', 'doing', 'done'].map(s => `<button data-s="${s}" class="${x.status === s ? 'on' : ''}">${t('st_' + s)}</button>`).join('')}</div>
+    ${boss ? taskForm(x) : `<h3 dir="auto" style="margin-bottom:8px">${esc(x.title)}</h3><div class="tk-m">${x.priority !== 'normal' ? `<span class="tag ${PRC[x.priority]}">${t('p_' + x.priority)}</span>` : ''}${dueTag(x)}</div>${x.notes ? `<p style="white-space:pre-wrap;margin-top:10px" dir="auto">${linkify(esc(x.notes))}</p>` : ''}<div id="oC" style="margin-top:10px">${ck.map((c, i) => `<div class="stp"><button class="tk-c ${c.d ? 'on' : ''}" data-oi="${i}">${c.d ? ic('check') : ''}</button><span class="grow" dir="auto">${esc(c.t)}</span></div>`).join('')}</div>`}
+    <div class="row" style="flex-wrap:wrap;margin-top:12px;gap:8px">${x.message_id && S.conv.has(x.conversation_id) ? `<button class="btn btn-ghost btn-sm" id="oM">${ic('chat')}${t('srcMsg')}</button>` : ''}<button class="btn btn-ghost btn-sm" id="oW">${ic('wa')}${t('sendWa')}</button>${isLead() && (x.driver_ids || []).length ? `<button class="btn btn-ghost btn-sm" id="oWd">${ic('wa')}${t('drivers3')} (${x.driver_ids.length})</button>` : ''}${boss ? `<button class="btn btn-ghost btn-sm" id="oX" style="color:var(--accent)">${ic('trash')}${t('cancelT')}</button>` : ''}</div>
+    <h4 class="h43">${t('comments')}</h4><div id="oE">${busy3}</div><form class="qk" id="oF" style="margin-top:8px"><input id="oI" placeholder="${t('comment')}" maxlength="2000" dir="auto"><button class="btn btn-primary btn-sm">${ic('send')}</button></form>`,
+    { wide: true, onClose: () => { S._tOpen = null; }, foot: boss ? `<button class="btn btn-ghost" data-c>${t('close')}</button><button class="btn btn-primary" id="fOk">${t('save')}</button>` : '' });
+  S._tOpen = id; const ev = S._tEv = async () => { const es = await B.taskEvents(id).catch(() => []), box = $('#oE', ov); if (!box) return;
+    box.innerHTML = es.map(e => { const who = e.user_id ? memberOf(e.user_id) : null, b = e.kind === 'status' ? t('st_' + e.body) : e.body; return `<div class="ev ${e.kind}">${who ? avHTML(who, 26) : ''}<div class="grow"><b>${esc(who?.display_name || '')}</b> ${e.kind === 'comment' ? `<p dir="auto">${linkify(esc(e.body))}</p>` : `<span class="muted">${esc(t('ev_' + e.kind, { b: b || '' }))}</span>`}</div><small class="muted">${d3(e.created_at)} ${tm3(e.created_at)}</small></div>`; }).join(''); hydrate(box); }; ev();
+  $$('#oS [data-s]', ov).forEach(b => b.onclick = async () => { $$('#oS [data-s]', ov).forEach(y => y.classList.toggle('on', y === b)); if (await setTask(id, { status: b.dataset.s })) ev(); });
+  $$('[data-oi]', ov).forEach(b => b.onclick = async () => { ck[b.dataset.oi].d = !ck[b.dataset.oi].d; b.classList.toggle('on', ck[b.dataset.oi].d); b.innerHTML = ck[b.dataset.oi].d ? ic('check') : ''; await setTask(id, { checklist: ck }); });
+  $('#oF', ov).onsubmit = async e => { e.preventDefault(); const v = $('#oI', ov).value.trim(); if (!v) return; $('#oI', ov).value = ''; try { await B.taskComment(id, v); ev(); } catch (er) { fail3(er); } };
+  $('#oW', ov).onclick = () => waShare(`${x.title}${x.due_at ? `\n${T[LANG].tDue}: ${d3(x.due_at)} ${tm3(x.due_at)}` : ''}${x.notes ? '\n' + x.notes : ''}`);
+  $('#oWd', ov) && ($('#oWd', ov).onclick = () => waDrivers(x.driver_ids, 'hello')); $('#oM', ov) && ($('#oM', ov).onclick = () => { ov.close(); openConv(x.conversation_id, { jumpTo: x.message_id }); });
+  $('#oX', ov) && ($('#oX', ov).onclick = () => confirmBox(t('cancelT'), t('cancelTP'), t('cancelT'), async () => { try { await B.taskUpd(id, { status: 'cancelled' }); S.tasks.delete(id); ov.close(); redraw3(); } catch (e) { fail3(e); } }));
+  if (boss) { const get = bindForm(ov, x); $('.modal-f [data-c]', ov).onclick = ov.close; $('#fOk', ov).onclick = async () => { const f = get(); if (f.title.length < 2) return; if (await setTask(id, f)) { toast(t('done')); ov.close(); } }; }
+}
+
+/* ─────────── approvals ─────────── */
+const KIC = { leave: 'cal', advance: 'zap', expense: 'zap', purchase: 'archive', maintenance: 'sliders', other: 'info' };
+function apCard(r) {
+  const h = []; const w = agoDays(r.at);
+  if (r.status === 'pending' || r.status === 'open') { if (w >= 3) h.push(`<span class="tag ${w >= 14 ? 'red' : 'warn'}">${t('waiting', { n: w })}</span>`); }
+  if (r.sev && ['critical', 'high'].includes(r.sev)) h.push(`<span class="tag red">${t(r.sev === 'critical' ? 'p_urgent' : 'p_high')}</span>`);
+  if (r.dup) h.push(`<span class="tag red">${t('hDup')}</span>`); if (r.overlap) h.push(`<span class="tag warn">${t('hOver', { n: r.overlap })}</span>`); if (r.loan > 0) h.push(`<span class="tag warn">${t('hLoan', { n: n3(r.loan) })}</span>`); if (r.orders != null && r.src === 'drv') h.push(`<span class="tag">${t('hOrd', { n: n3(r.orders) })}</span>`);
+  if (['approved', 'rejected', 'done', 'in_progress'].includes(r.status)) h.unshift(`<span class="tag ${r.status === 'rejected' ? 'red' : r.status === 'in_progress' ? 'warn' : 'ok'}">${t('st_' + r.status)}</span>`);
+  return `<div class="ap" data-a="${r.src}:${esc(r.id)}"><span class="ap-i">${ic(KIC[r.kind] || 'info')}</span><div class="grow"><div class="ap-h"><b>${r.did && isLead() ? `<button class="c-link" data-drv="${esc(r.did)}">${esc(nice3(r.who))}</button>` : esc(nice3(r.who))}</b><span class="muted">${t('k_' + r.kind)}${r.did ? ` · <span dir="ltr">${esc(r.did)}</span>` : ''}${r.plate ? ` · <span dir="ltr">${esc(r.plate)}</span>` : ''}</span></div>
+    ${r.title ? `<div class="ap-t" dir="auto">${esc(r.title)}</div>` : ''}${r.amount ? `<div class="ap-v">${n3(r.amount)} ${LANG === 'ar' ? 'د.ك' : 'KD'}${r.inst > 1 ? ` <small>${t('inst', { n: r.inst })}</small>` : ''}</div>` : ''}${r.from ? `<div class="ap-v">${d3(r.from, { day: 'numeric', month: 'short', year: 'numeric' })} ← ${d3(r.to, { day: 'numeric', month: 'short', year: 'numeric' })} <small>${t('days3', { n: r.days || '' })}</small></div>` : ''}
+    ${r.details ? `<p dir="auto">${esc(r.details)}</p>` : ''}${r.photo ? `<a href="${esc(r.photo)}" target="_blank" rel="noopener" class="muted" style="font-size:13px">${ic('image', 'ico-s')} ${LANG === 'ar' ? 'الصورة' : 'Photo'}</a>` : ''}<div class="tk-m">${h.join('')}</div>${r.done_at && r.by ? `<small class="muted">${t('by3')} ${esc(r.by)} · ${d3(r.done_at)}${r.note ? ' · ' + esc(r.note) : ''}</small>` : ''}
+    ${r.can ? `<div class="ap-b">${r.src === 'maint' ? `<button class="btn btn-ok btn-sm" data-x="approve">${ic('check')}${t('fixed')}</button>${r.status === 'open' ? `<button class="btn btn-ghost btn-sm" data-x="start">${t('startFix')}</button>` : ''}` : `<button class="btn btn-ok btn-sm" data-x="approve">${ic('check')}${t('approve3')}</button><button class="btn btn-ghost btn-sm" data-x="reject">${ic('x')}${t('reject3')}</button>`}${r.sim && isLead() ? `<button class="btn btn-ghost btn-sm" data-x="wa">${ic('wa')}${t('wa')}</button>` : ''}</div>` : r.mine && r.status === 'pending' ? `<div class="ap-b"><button class="btn btn-ghost btn-sm" data-x="cancel">${t('cancelReq')}</button></div>` : r.status === 'pending' && isLead() ? `<small class="muted">${t('adminOnly')}</small>` : ''}</div></div>`;
+}
+function decideBox(r, act) {
+  const rej = act === 'reject', mt = r.src === 'maint', am = act === 'approve' && r.amount && !mt;
+  const ov = modal(rej ? t('reject3') : mt ? t(act === 'start' ? 'startFix' : 'fixed') : t('apQ'), `<p style="margin-bottom:12px"><b>${esc(nice3(r.who))}</b> · ${t('k_' + r.kind)}${r.from ? ` · ${d3(r.from)} ← ${d3(r.to)}` : ''}</p>${am ? `<div class="field" style="margin-bottom:12px"><label>${t('amtOk')}</label><input class="input ltr" id="dA" type="number" step="0.001" min="0.001" max="${r.amount}" value="${r.amount}"></div>` : ''}
+    ${rej ? `<div class="tags3" style="margin-bottom:10px">${['rq1', 'rq2', 'rq3'].map(k => `<button class="chip" data-q="${k}">${t(k)}</button>`).join('')}</div>` : ''}<div class="field"><label>${rej ? t('reason3') : t('note3')}</label><textarea class="textarea" id="dN" maxlength="500" dir="auto"></textarea></div>`,
+    { foot: `<button class="btn btn-ghost" data-c>${t('cancel')}</button><button class="btn ${rej ? 'btn-danger' : 'btn-primary'}" id="dOk">${rej ? t('reject3') : mt ? t(act === 'start' ? 'startFix' : 'fixed') : t('approve3')}</button>` });
+  $('[data-c]', ov).onclick = ov.close; $$('[data-q]', ov).forEach(b => b.onclick = () => $('#dN', ov).value = t(b.dataset.q));
+  $('#dOk', ov).onclick = async e => {
+    const note = $('#dN', ov).value.trim(); if (rej && !note) return toast(t('errReason'), 'err'); e.target.disabled = true;
+    try { await B.decide(r, act, note, am ? +$('#dA', ov).value : null); ov.close(); toast(t('decided')); await loadAppr(); redraw3();
+      if (r.sim && waNum(r.sim)) waModal([{ name: r.who, sim: r.sim }], mt ? (act === 'start' ? 'start' : 'fixed') : rej ? 'rejected' : 'approved', (p, lg) => ({ kind: lg === 'en' ? T.en['k_' + r.kind].toLowerCase() : T.ar['k_' + r.kind], note })); }
+    catch (er) { e.target.disabled = false; fail3(er); if (/handled/i.test(er.message)) { ov.close(); loadAppr().then(redraw3); } }
+  };
+}
+function bindAppr(root, list) {
+  $$('.ap', root).forEach(el => { const [src, id] = el.dataset.a.split(':'), r = list.find(x => x.src === src && x.id === id); $$('[data-x]', el).forEach(b => b.onclick = () => { const k = b.dataset.x; if (k === 'wa') return waModal([{ name: r.who, sim: r.sim }]); if (k === 'cancel') return B.reqCancel(r.id).then(loadAppr).then(redraw3).catch(fail3); decideBox(r, k); }); });
+  bindDrv(root);
+}
+const bindDrv = root => $$('[data-drv]', root).forEach(b => b.onclick = e => { e.stopPropagation(); openDriver(b.dataset.drv); });
+function pageAppr(main) {
+  main.innerHTML = `<div class="page-h"><h1>${isLead() ? t('approvals') : t('myReqs')}</h1><button class="btn btn-primary" id="aN">${ic('plus')}${t('newReq')}</button></div><div class="page-b scroll"><div class="w3"><div class="tabs" id="aT"><button data-k="p">${t('aPend')}</button><button data-k="d">${t('aDone')}</button></div><div class="filters" id="aF" style="padding:0 0 12px"></div><div id="aB">${busy3}</div></div></div>`;
+  let done = null;
+  const draw = S._aDraw = () => {
+    const box = $('#aB'); if (!box) return; $$('#aT [data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === S.aTab)); const all = S.aTab === 'd' ? done : S.appr; if (!all) return box.innerHTML = busy3;
+    const ks = [...new Set(all.map(r => r.kind))]; if (S.aKind !== 'all' && !ks.includes(S.aKind)) S.aKind = 'all';
+    $('#aF').innerHTML = ks.length > 1 ? ['all', ...ks].map(k => `<button class="chip ${S.aKind === k ? 'on' : ''}" data-f="${k}">${k === 'all' ? t('all') : t('k_' + k)} ${k === 'all' ? all.length : all.filter(r => r.kind === k).length}</button>`).join('') : ''; $$('#aF [data-f]').forEach(b => b.onclick = () => { S.aKind = b.dataset.f; draw(); });
+    const l = all.filter(r => S.aKind === 'all' || r.kind === S.aKind); box.innerHTML = l.length ? l.map(apCard).join('') : `<div class="empty"><div class="art">${ic('stamp')}</div><h3>${t('noAppr')}</h3><p>${isLead() ? t('noApprP') : ''}</p></div>`; bindAppr(box, all);
+  };
+  const ld = () => B.approvals(true).then(r => { done = r || []; draw(); }).catch(fail3);
+  $$('#aT [data-k]').forEach(b => b.onclick = () => { S.aTab = b.dataset.k; if (S.aTab === 'd') { done = null; ld(); } draw(); }); $('#aN').onclick = newReq; draw(); loadAppr().then(() => { draw(); renderRail(); }).catch(fail3); if (S.aTab === 'd') ld();
+}
+function newReq() {
+  const ov = modal(t('newReq'), `<div class="f3"><div class="field"><label>${t('rKind')}</label><div class="tags3">${['leave', 'advance', 'expense', 'purchase', 'maintenance', 'other'].map((k, i) => `<button class="chip ${i ? '' : 'on'}" data-k="${k}">${t('k_' + k)}</button>`).join('')}</div></div><div class="field"><label>${t('rTitle')}</label><input class="input" id="rT" maxlength="200" dir="auto"></div>
+    <div class="field" data-for="m"><label>${t('amt')}</label><input class="input ltr" id="rA" type="number" step="0.001" min="0"></div><div class="f2" data-for="d"><div class="field"><label>${t('from3')}</label><input class="input" type="date" id="rF"></div><div class="field"><label>${t('to3')}</label><input class="input" type="date" id="rE"></div></div><div class="field"><label>${t('tNotes')}</label><textarea class="textarea" id="rD" maxlength="4000" dir="auto"></textarea></div></div>`,
+    { foot: `<button class="btn btn-ghost" data-c>${t('cancel')}</button><button class="btn btn-primary" id="rOk">${t('send3')}</button>` });
+  let k = 'leave'; const ap = () => { $$('[data-k]', ov).forEach(b => b.classList.toggle('on', b.dataset.k === k)); $('[data-for=m]', ov).style.display = ['advance', 'expense', 'purchase', 'maintenance'].includes(k) ? '' : 'none'; $('[data-for=d]', ov).style.display = k === 'leave' ? '' : 'none'; }; ap();
+  $$('[data-k]', ov).forEach(b => b.onclick = () => { k = b.dataset.k; ap(); }); $('[data-c]', ov).onclick = ov.close;
+  $('#rOk', ov).onclick = async e => { const f = { kind: k, title: $('#rT', ov).value.trim() || t('k_' + k), details: $('#rD', ov).value.trim(), amount: k === 'leave' || k === 'other' ? null : $('#rA', ov).value, from: k === 'leave' ? $('#rF', ov).value : null, to: k === 'leave' ? $('#rE', ov).value : null };
+    if (['advance', 'expense', 'purchase'].includes(k) && !(+f.amount > 0)) return toast(t('errAmt'), 'err'); if (k === 'leave' && (!f.from || !f.to || f.to < f.from)) return toast(t('errDates'), 'err'); e.target.disabled = true; try { await B.reqCreate(f); ov.close(); toast(t('reqSent')); await loadAppr(); redraw3(); } catch (er) { e.target.disabled = false; fail3(er); } };
+}
+
+/* ─────────── today ─────────── */
+const bars3 = tr => { const mx = Math.max(1, ...tr.map(x => x[1])); return `<div class="br3" role="img" aria-label="${tr.map(x => d3(x[0]) + ': ' + x[1]).join('، ')}">${tr.map(([d, o]) => `<i style="height:${Math.max(3, o / mx * 100)}%" title="${d3(d)}: ${n3(o)} ${t('kwOrders')}" class="${o ? '' : 'z'}"></i>`).join('')}</div>`; };
+const pct3 = (a, b) => { if (!b) return ''; const p = Math.round((a - b) / b * 100); return `<span class="tag ${p >= 0 ? 'ok' : 'red'}" dir="ltr">${p >= 0 ? '+' : '−'}${Math.abs(p)}%</span>`; };
+const docTag = d => `<span class="tag ${d.days <= 7 ? 'red' : 'warn'}">${d.days < 0 ? t('expired', { n: -d.days }) : d.days === 0 ? t('expToday') : t('daysLeft', { n: d.days })}</span>`;
+function pageToday(main) {
+  const hr = +new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: KW_TZ });
+  main.innerHTML = `<div class="page-h"><div class="grow"><h1>${t(hr >= 4 && hr < 12 ? 'gm' : 'ga')}${LANG === 'ar' ? ' يا ' : ', '}${esc(first3(S.me.display_name))}</h1><p class="muted" style="margin-top:2px">${d3(new Date(), { weekday: 'long', day: 'numeric', month: 'long' })}</p></div><button class="ibtn" id="dS" title="Ctrl K" style="background:var(--panel)">${ic('search')}</button><button class="btn btn-ghost" id="dR">${t('newReq')}</button><button class="btn btn-primary" id="dT">${ic('plus')}${t('newTask')}</button></div><div class="page-b scroll"><div class="w3" id="dB">${busy3}</div></div>`;
+  $('#dS').onclick = palette; $('#dT').onclick = () => editTask({}); $('#dR').onclick = newReq; let allDocs = false;
+  const draw = S._dDraw = () => {
+    const d = S.day, box = $('#dB'); if (!d || !box) return; const td = dayKey(Date.now()), mine = myOpen().filter(x => x.due_at && dayKey(x.due_at) <= td).sort((a, b) => a.due_at < b.due_at ? -1 : 1), rest = myOpen().filter(x => !mine.includes(x)); if (!d.lead) mine.push(...rest.sort((a, b) => (a.due_at || '9') < (b.due_at || '9') ? -1 : 1).splice(0, 8)); let h3 = '';
+    const need = S.appr.filter(a => a.can && a.src !== 'maint').length;
+    if (d.lead) {
+      const stale = d.last && (new Date(td) - new Date(d.last)) / 864e5 > 1; if (stale) h3 += `<div class="wn3">${ic('alert')}${t('stale', { d: d3(d.last, { weekday: 'long', day: 'numeric', month: 'long' }) })}</div>`;
+      h3 += `<div class="kp"><div><small>${t('kLast')} ${d3(d.last)}</small><b>${n3(d.orders)}</b><span class="muted">${n3(d.drivers)} ${t('kDrv')}</span></div><div><small>${t('kMonth')}</small><b>${n3(d.mtd)}</b><span class="muted">${pct3(d.mtd, d.pmtd)} ${t('kVs')}</span></div><div><small>${t('kWeek')}</small><b>${n3(d.w1)}</b><span class="muted">${pct3(d.w1, d.w0)} ${t('kVsW')}</span>${bars3(d.trend || [])}</div><button data-go="approvals"><small>${t('kNeed')}</small><b class="${need ? 'rd' : ''}">${n3(need)}</b><span class="muted">${t('kNeedP')}${d.maint ? ` · ${n3(d.maint)} ${t('kMaint')}` : ''}</span></button></div>`;
+    }
+    h3 += `<section class="sc"><h2>${t(d.lead ? 'myDay' : 'tMine')}</h2>${mine.length ? mine.map(x => taskRow(x, { mini: 1 })).join('') : `<p class="muted sc-e">${t('allGood')}${rest.length ? ` · <button class="c-link" data-go="tasks">${t('tasks')} (${rest.length})</button>` : ''}</p>`}${quickBar()}</section>`;
+    if (d.lead) {
+      const it = d.ins?.items || [], src = i => `ins:${d.ins.day}:${i.area}`;
+      if (it.length) h3 += `<section class="sc"><h2>${t('prio')}<small>${t('prioBy', { d: d3(d.ins.day) })}</small></h2>${d.ins.summary ? `<p class="sum3" dir="${dir3(d.ins.summary)}">${codes3(d.ins.summary)}</p>` : ''}${it.map((i, k) => { const made = [...S.tasks.values()].find(x => x.source === src(i)); return `<div class="in ${esc(i.severity)}" data-in="${k}"><b dir="${dir3(i.title)}">${codes3(i.title)}</b><p dir="${dir3(i.detail)}">${codes3(i.detail)}</p><p class="in-a" dir="${dir3(i.action)}">${codes3(i.action)}</p><div class="ap-b">${made ? `<button class="btn btn-ghost btn-sm" data-op="${made.id}">${ic('check')}${t('mkDone')}</button>` : `<button class="btn btn-ghost btn-sm" data-mk>${ic('task')}${t('mkTask')}</button>`}${i.area === 'requests' ? `<button class="btn btn-ghost btn-sm" data-go="approvals">${t('openAppr')}</button>` : ''}${(i.driver_ids || []).length ? `<button class="btn btn-ghost btn-sm" data-wa3>${ic('wa')}${t('waN', { n: i.driver_ids.length })}</button>` : ''}</div></div>`; }).join('')}</section>`;
+      const ds = d.docs || []; if (ds.length) h3 += `<section class="sc"><h2>${t('docsT')}<small>${ds.length}</small></h2>${(allDocs ? ds : ds.slice(0, 5)).map((x, i) => `<div class="ln"><button class="c-link" data-drv="${esc(x.id)}" dir="auto">${esc(nice3(x.name))}</button><span class="muted">${t(x.doc)}</span>${docTag(x)}<button class="ibtn sm" data-dw="${i}" title="${t('wa')}">${ic('wa')}</button></div>`).join('')}${ds.length > 5 && !allDocs ? `<button class="btn btn-ghost btn-sm" id="dA3" style="margin-top:8px">${t('showAll', { n: ds.length })}</button>` : ''}</section>`;
+      const dr = d.drop || []; if (dr.length) h3 += `<section class="sc"><h2>${t('dropT')}<small>${t('kWeek')}</small></h2>${dr.map((x, i) => `<div class="ln"><button class="c-link" data-drv="${esc(x.id)}" dir="auto">${esc(nice3(x.name))}</button><span class="muted" dir="ltr">${n3(x.a0)} → ${n3(x.a1)}</span>${pct3(x.a1, x.a0)}<button class="ibtn sm" data-rw="${i}" title="${t('wa')}">${ic('wa')}</button></div>`).join('')}</section>`;
+    }
+    const ae = document.activeElement?.id === 'qkI' ? $('#qkI').value : null; box.innerHTML = h3; bindTasks(box); bindQuick(box); bindDrv(box); if (ae != null) { $('#qkI').value = ae; $('#qkI').focus(); }
+    $$('[data-go]', box).forEach(b => b.onclick = () => go(b.dataset.go)); $$('[data-op]', box).forEach(b => b.onclick = () => openTask(b.dataset.op)); $('#dA3') && ($('#dA3').onclick = () => { allDocs = true; draw(); });
+    $$('.in', box).forEach(el => { const i = d.ins.items[el.dataset.in], ids = i.driver_ids || []; $('[data-mk]', el) && ($('[data-mk]', el).onclick = () => editTask({ title: i.title.slice(0, 200), notes: `${i.detail}\n\n${i.action}`, priority: i.severity === 'high' ? 'high' : 'normal', driver_ids: ids, source: `ins:${d.ins.day}:${i.area}`, due_at: fromKW(td + 'T18:00') > new Date().toISOString() ? fromKW(td + 'T18:00') : null })); $('[data-wa3]', el) && ($('[data-wa3]', el).onclick = () => { const civ = (d.docs || []).filter(x => ids.includes(x.id)); i.area === 'documents' && ids.every(c => civ.some(x => x.id === c)) ? waDrivers(ids, 'docs', docVars(civ)) : waDrivers(ids, i.area === 'orders' ? 'drop' : 'hello'); }); });
+    $$('[data-dw]', box).forEach(b => b.onclick = () => { const x = d.docs[b.dataset.dw]; waModal([x], 'docs', docVars([x])); }); $$('[data-rw]', box).forEach(b => b.onclick = () => waModal([d.drop[b.dataset.rw]], 'drop'));
+  };
+  const load = S._dLoad = () => B.today().then(r => { S.day = r; draw(); }).catch(e => { console.warn(e); const b = $('#dB'); if (b && !S.day) { b.innerHTML = `<div class="empty"><h3>${t('loadErr')}</h3><button class="btn btn-primary" id="dY">${t('retry')}</button></div>`; $('#dY').onclick = load; } });
+  draw(); load(); loadAppr().then(redraw3).catch(() => {});
+}
+
+/* ─────────── driver card ─────────── */
+async function openDriver(id) {
+  const ov = modal('…', busy3, { wide: true }); let d; try { d = await B.drvCard(id); } catch (e) { ov.close(); return fail3(e); } if (!d) { ov.close(); return toast(t('noRes'), 'info'); }
+  $('.modal-h h3', ov).innerHTML = `<span dir="auto">${esc(nice3(d.name))}</span>`; const nn = waNum(d.sim), c = [];
+  if (d.reqs) c.push(`<span class="tag warn">${t('dReq', { n: d.reqs })}</span>`); if (d.maint) c.push(`<span class="tag warn">${t('dMn', { n: d.maint })}</span>`); if (d.tasks) c.push(`<span class="tag">${t('dTk', { n: d.tasks })}</span>`);
+  $('.modal-b', ov).innerHTML = `<div class="tk-m" style="margin-bottom:12px"><span class="tag" dir="ltr">${esc(d.id)}</span>${d.partner ? `<span class="tag">${esc(d.partner)}</span>` : ''}${d.car ? `<span class="tag">${t('dCar')} <span dir="ltr">${esc(d.car)}</span></span>` : ''}${d.nat ? `<span class="tag">${esc(d.nat)}</span>` : ''}${c.join('')}</div>
+    <div class="ap-b" style="margin-bottom:14px">${nn ? `<button class="btn btn-wa btn-sm" id="vW">${ic('wa')}${t('wa')}</button><a class="btn btn-ghost btn-sm" href="tel:+${nn}">${ic('phone')}${t('call3')}</a>` : `<span class="muted">${t('waNo')}</span>`}<button class="btn btn-ghost btn-sm" id="vT">${ic('task')}${t('aboutDrv')}</button>${d.uid ? `<button class="btn btn-ghost btn-sm" id="vC">${ic('chat')}${t('message')}</button>` : ''}</div>
+    ${d.last_active ? `<div class="kp k2"><div><small>${t('dMtd')}</small><b>${n3(d.mtd)}</b><span class="muted">${pct3(d.mtd, d.pmtd)}</span></div><div><small>${t('dDays')}</small><b>${n3(d.days)}</b><span class="muted">${d.days ? (d.mtd / d.days).toFixed(1) + ' / ' + (LANG === 'ar' ? 'يوم' : 'day') : ''}</span></div><div><small>${t('dOn')}</small><b>${d.on_time != null ? Math.round(d.on_time * 100) + '%' : '—'}</b></div><div><small>${t('dLast')}</small><b style="font-size:19px">${d3(d.last_active)}</b></div></div><h4 class="h43">${t('d14')}</h4>${bars3(d.trend || [])}` : `<p class="muted">${t('noRadar')}</p>`}
+    ${(d.docs || []).map(x => `<div class="ln"><span class="grow">${t(x.doc)}</span><span class="muted" dir="ltr">${esc(x.exp)}</span>${x.days <= 60 ? docTag(x) : ''}</div>`).join('')}`;
+  $('#vW', ov) && ($('#vW', ov).onclick = () => waModal([d])); $('#vT', ov).onclick = () => { ov.close(); editTask({ driver_ids: [d.id], title: '' }); }; $('#vC', ov) && ($('#vC', ov).onclick = async () => { ov.close(); const cid = await B.openDM(d.uid); if (!S.conv.has(cid)) await loadInbox(); openConv(cid); });
+}
+
+/* ─────────── Ctrl+K ─────────── */
+function palette() {
+  if ($('.pal')) return; const ov = modal(null, `<div class="qk" style="margin:0 0 8px">${ic('search')}<input id="pI" placeholder="${esc(t('palP'))}" autocomplete="off" dir="auto"></div><div id="pR"></div>`, { wide: true, cls: 'pal' }); let seq = 0, sel = 0, acts = [];
+  const paint = gs => { acts = []; $('#pR', ov).innerHTML = gs.filter(g => g[1].length).map(([n, l]) => `<div class="menu-t">${n}</div>${l.map(a => { acts.push(a.f); return `<button class="menu-it" data-n="${acts.length - 1}">${a.a || ic(a.i)}<span class="grow" style="text-align:start" dir="auto">${esc(a.t)}${a.s ? `<small class="muted" style="display:block">${esc(a.s)}</small>` : ''}</span></button>`; }).join('')}`).join('') || `<div class="empty" style="padding:24px">${t('noRes')}</div>`; hydrate(ov); sel = 0; mark(); $$('[data-n]', ov).forEach(b => b.onclick = () => { ov.close(); acts[b.dataset.n](); }); };
+  const mark = () => $$('[data-n]', ov).forEach((b, i) => { b.classList.toggle('sel', i === sel); if (i === sel) b.scrollIntoView({ block: 'nearest' }); });
+  const run = async q => {
+    const my = ++seq, l = q.toLowerCase(), has = s => String(s || '').toLowerCase().includes(l);
+    const pages = NAV().filter(p => !l || has(p[2])).map(p => ({ i: p[1], t: p[2], f: () => go(p[0]) })), A = [{ i: 'plus', t: t('newTask'), f: () => editTask({ title: q }) }, { i: 'stamp', t: t('newReq'), f: newReq }].filter(a => !l || has(a.t));
+    if (!l) return paint([[t('palAct'), A], [t('palPg'), pages]]);
+    const ppl = [...S.members.values()].filter(m => m.status === 'active' && m.user_id !== S.me.user_id && (has(m.display_name) || has(m.cx_code))).slice(0, 5).map(m => ({ a: avHTML(m, 28), i: 'users', t: m.display_name, s: m.title, f: () => openProfile(m.user_id) })), tk = [...S.tasks.values()].filter(x => has(x.title)).slice(0, 5).map(x => ({ i: 'task', t: x.title, s: t('st_' + x.status), f: () => openTask(x.id) })), ch = S.inbox.filter(c => has(convName(c))).slice(0, 5).map(c => ({ i: 'chat', t: convName(c), f: () => openConv(c.id) }));
+    const base = [[t('palPpl'), ppl], [t('palCh'), ch], [t('palTk'), tk], [t('palPg'), pages], [t('palAct'), [{ i: 'plus', t: `${t('newTask')}: ${q}`, f: () => addTask(parseQuick(q)) }]]]; paint(base); if (l.length < 2) return;
+    const [dr, ms] = await Promise.all([isLead() ? B.drvSearch(q.replace(/(^|\s)(طلبات|رقم|عربية|سيارة|السواق|سواق|كارت|orders|driver|car)(?=\s)/gi, ' ').trim()).catch(() => []) : [], l.length > 2 && B.search ? B.search(q).catch(() => []) : []]); if (my !== seq || !ov.isConnected) return;
+    paint([[t('palDrv'), dr.slice(0, 6).map(d => ({ i: 'truck', t: nice3(d.name), s: [d.id, d.car, d.partner].filter(Boolean).join(' · '), f: () => openDriver(d.id) }))], ...base.slice(0, 3), [t('palMs'), (ms || []).slice(0, 4).filter(m => m.body).map(m => ({ i: 'chat', t: m.body.slice(0, 90), s: memberOf(m.sender_id)?.display_name, f: () => openConv(m.conversation_id, { jumpTo: m.id }) }))], ...base.slice(3)]);
+  };
+  const deb = debounce(run, 180), i = $('#pI', ov); i.oninput = () => deb(i.value.trim()); i.onkeydown = e => { const n = acts.length; if (e.key === 'ArrowDown') { e.preventDefault(); sel = (sel + 1) % n; mark(); } if (e.key === 'ArrowUp') { e.preventDefault(); sel = (sel - 1 + n) % n; mark(); } if (e.key === 'Enter') { e.preventDefault(); $(`[data-n="${sel}"]`, ov)?.click(); } }; run(''); setTimeout(() => i.focus(), 40);
+}
+window.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'k' || e.code === 'KeyK') && isTeam()) { e.preventDefault(); e.stopImmediatePropagation(); palette(); } }, true);
+
+document.head.insertAdjacentHTML('beforeend', `<style id="cx3css">
+.w3{max-width:980px;margin:0 auto} .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:22px} .kp.k2{grid-template-columns:repeat(auto-fit,minmax(115px,1fr));margin-bottom:6px}
+.kp>*{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;text-align:start;display:flex;flex-direction:column;gap:2px;min-width:0} .kp button:hover{border-color:var(--brand2)} .kp small{color:var(--muted);font-size:12.5px} .kp b{font-size:26px;line-height:1.25;font-family:var(--font-d);font-variant-numeric:tabular-nums} .kp b.rd{color:var(--accent)} .kp span.muted{font-size:12.5px}
+.br3{direction:ltr;display:flex;align-items:flex-end;gap:2px;height:44px;margin-top:8px} .br3 i{flex:1;background:var(--brand2);border-radius:3px 3px 0 0;min-width:3px} .br3 i:hover{background:var(--accent)} .br3 i.z{background:var(--line2)}
+.sc{margin-bottom:26px} .sc h2{font-family:var(--font-d);font-size:18px;margin-bottom:10px;display:flex;align-items:baseline;gap:8px} .sc h2 small{font:400 12.5px var(--font);color:var(--muted)} .sc-e{padding:4px 0 10px} .sum3{margin-bottom:12px;color:var(--text2)}
+.wn3{display:flex;gap:10px;align-items:center;padding:11px 14px;border-radius:12px;background:var(--warn-soft);color:var(--text);margin-bottom:14px;font-size:14px} .wn3 svg{width:18px;height:18px;color:var(--warn)}
+.tk{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px 14px;margin-bottom:8px;cursor:pointer;transition:border-color .15s} .tk:hover{border-color:var(--brand2)} .tk b{font-weight:600;font-size:14.5px;overflow-wrap:anywhere} .tk.dn b{text-decoration:line-through;color:var(--muted)} .tk.drag{opacity:.4} .tk .grow{min-width:0}
+.tk-c{position:relative;width:24px;height:24px;border-radius:8px;border:2px solid var(--line2);display:grid;place-items:center;flex:0 0 auto;color:#fff} .tk-c::after{content:'';position:absolute;inset:-10px} .tk-c:hover{border-color:var(--ok)} .tk.dn .tk-c,.tk-c.on{background:var(--ok);border-color:var(--ok)} .tk-c svg{width:15px;height:15px}
+.tk-m{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px} .tk-m:empty{display:none} .w3 .tag,.modal .tag{font-weight:600;font-size:12px} .tag .ico-s{width:13px;height:13px}
+.qk{display:flex;align-items:center;gap:10px;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:6px 14px;margin-bottom:8px;color:var(--muted)} .qk:focus-within{border-color:var(--brand2)} .qk input{flex:1;min-width:0;border:0;background:none;outline:0;height:36px;color:var(--text)} .qk svg{width:18px;height:18px} .qk-p{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.grp{margin-bottom:16px} .grp summary{cursor:pointer;font-weight:700;font-size:14px;margin-bottom:8px;color:var(--text2)} .grp summary span,.bd h4 span{color:var(--muted);font-weight:500;margin-inline-start:8px} .grp .gLate{color:var(--accent)}
+.bd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start} .bd-c{background:var(--panel2);border-radius:16px;padding:12px;min-height:180px} .bd-c.ov3{outline:2px dashed var(--brand2)} .bd h4{font-size:14px;margin-bottom:10px} .seg3{display:flex;background:var(--panel2);border-radius:12px;padding:3px} .seg3 button{width:38px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--muted)} .seg3 button.on{background:var(--panel);color:var(--text)} .seg3 svg{width:18px;height:18px}
+.f3{display:grid;gap:14px} .f2{display:grid;grid-template-columns:1fr 1fr;gap:12px} .f2 .input,.f2 .select{min-width:0} .tags3{display:flex;flex-wrap:wrap;gap:6px} .tags3:empty{display:none} .stp{display:flex;align-items:center;gap:10px;padding:5px 0} .h43{margin:18px 0 8px;font-size:14px;color:var(--text2)}
+.ev{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:13.5px} .ev p{white-space:pre-wrap;overflow-wrap:anywhere} .ev small{white-space:nowrap;font-size:11.5px}
+.ap{display:flex;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px} .ap .grow{min-width:0} .ap-i{width:40px;height:40px;border-radius:12px;background:var(--brand-soft);color:var(--brand2);display:grid;place-items:center;flex:0 0 auto} .ap-i svg{width:20px;height:20px} .ap-h{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline} .ap-h .muted{font-size:13px} .ap-t{font-weight:600;margin-top:3px} .ap-v{font-size:17px;font-weight:700;margin-top:3px} .ap-v small{font-weight:500;color:var(--muted);font-size:13px} .ap p{color:var(--text2);margin-top:3px;overflow-wrap:anywhere} .ap-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center} .ap-b .btn svg,.modal .btn-sm svg{width:16px;height:16px}
+.in{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px;border-inline-start:4px solid var(--line2)} .in.high{border-inline-start-color:var(--accent)} .in.medium{border-inline-start-color:var(--warn)} .in p{color:var(--text2);font-size:14px;margin-top:4px} .in .in-a{color:var(--text);font-weight:600}
+.c-link{color:var(--brand2);font-weight:600;text-align:start} .c-link:hover{text-decoration:underline} .ln{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px} .ln .c-link{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn-wa{background:#128c4b;color:#fff;text-decoration:none} .btn.btn-ghost{text-decoration:none} .wa-r{margin-top:12px;display:grid;gap:6px;max-height:220px;overflow:auto} .wa-p{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;border:1.5px solid var(--line);text-align:start} .wa-p b{flex:1;font-size:14px;min-width:0} .wa-p.on{border-color:#128c4b} .wa-p[disabled]{opacity:.55} .pal{align-self:flex-start;margin-top:8vh} .pal .modal-b{padding:14px} .pal .menu-it.sel{background:var(--panel3)}
+@media (max-height:820px){.rail-btn{width:46px;height:44px} .rail{gap:3px!important} .rail .logo-mark{margin-bottom:6px!important}}
+@media (max-width:900px){.page-b{padding-inline:16px!important} .page-h{padding-inline:16px!important;gap:8px} .page-h h1{font-size:22px} .kp{grid-template-columns:1fr 1fr;gap:10px} .kp b{font-size:22px} .kp>*{padding:12px} .bd{grid-template-columns:1fr} #dR{display:none} .page-h .btn{padding:0 12px} .pal{margin-top:0} .ap{padding:12px;gap:10px}}
+@media (max-width:480px){.ap-i{display:none} .ev small{display:none}}
 </style>`);
 
 boot();
