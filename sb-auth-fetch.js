@@ -113,3 +113,51 @@
     });
   };
 })();
+
+/* ════════════════════════════════════════════════════════════════
+   صفحات كاملة: السيرفر بيرجّع 1000 صف بس في الطلب حتى لو طلبنا limit=10000،
+   ومن غير أي خطأ. أي قراية وقفت عند 1000 بنكمّل باقي صفوفها ونتأكد من العدد.
+   ════════════════════════════════════════════════════════════════ */
+(function(){
+  'use strict';
+  if(window.SB_PAGING || typeof window.fetch !== 'function') return;
+  var P = window.SB_PAGING = { paged:0, rows:0, failed:0, last:null }, prev = window.fetch, PAGE = 1000;
+  var TIE = { v_keeta_daily:'keeta_id', keeta_daily:'keeta_id', radar_store:'path', ark_vehicles:'plate', ark_state:'key', app_settings:'key', gps_vehicles:null,
+              alfa_fuel_trx:'trx_id,trx_type,card_no,amount', vehicle_odometer:'plate,day', vehicle_stops:'plate,arr' };
+  window.fetch = function(input, init){
+    var url = typeof input === 'string' ? input : (input && input.href) || '', m = ((init && init.method) || 'GET').toUpperCase();
+    var res = prev.apply(window, arguments);
+    if(m !== 'GET' || !url || !/\.supabase\.co\/rest\/v1\/(?!rpc\/)/.test(url)) return res;
+    return res.then(function(r){
+      var cr = r.headers.get('content-range') || '';
+      if(!r.ok || !/^0-999\//.test(cr)) return r;
+      var u = new URL(url), want = parseInt(u.searchParams.get('limit'), 10);
+      if(u.searchParams.get('offset') || (want && want <= PAGE)) return r;
+      var tbl = u.pathname.split('/').pop(), tie = tbl in TIE ? TIE[tbl] : 'id', ord = u.searchParams.get('order') || '';
+      if(tie) tie.split(',').forEach(function(c){
+        if(!new RegExp('(^|,)' + c + '(\\.|,|$)').test(ord)) ord = ord ? ord + ',' + c + '.asc' : c + '.asc';
+      });
+      if(ord) u.searchParams.set('order', ord);
+      var all = [], total = null;
+      function page(off){
+        u.searchParams.set('limit', PAGE); u.searchParams.set('offset', off);
+        var h = new Headers((init && init.headers) || {}); if(off === 0) h.set('Prefer', 'count=exact');
+        return prev.call(window, u.toString(), Object.assign({}, init, { headers:h })).then(function(x){
+          if(!x.ok) throw new Error('page ' + off + ' HTTP ' + x.status);
+          if(off === 0) total = parseInt((x.headers.get('content-range') || '').split('/')[1], 10);
+          return x.json();
+        }).then(function(j){ all = all.concat(j); return j.length === PAGE && !(want && all.length >= want) ? page(off + PAGE) : null; });
+      }
+      return page(0).then(function(){
+        if(want && all.length > want) all = all.slice(0, want);
+        if(total && all.length < Math.min(total, want || total)) throw new Error('rows ' + all.length + '/' + total);
+        P.paged++; P.rows += all.length; P.last = tbl;
+        return new Response(JSON.stringify(all), { status:200, headers:{ 'Content-Type':'application/json', 'Content-Range':'0-' + (all.length - 1) + '/' + (total || '*') } });
+      }).catch(function(e){
+        P.failed++; console.error('[paging] ' + tbl + ' ناقص:', e);
+        try{ if(typeof window.toast === 'function') window.toast('⚠️ بيانات ' + tbl + ' اتحمّلت ناقصة — حدّث الصفحة قبل ما تعتمد أي رقم', 'e'); }catch(_){}
+        return r;
+      });
+    });
+  };
+})();
