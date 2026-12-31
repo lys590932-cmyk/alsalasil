@@ -1,4 +1,11 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset=utf8>
+<script>/* جاي من كونكت (?cx=1): نفس دخول كونكت، وعرض بس */
+(function(){try{if(!/[?&]cx=1/.test(location.search))return;window.RADAR_VIEW=true;
+var c=document.createElement('style');c.textContent='#btnImport,#btnSet,#btnPick{display:none!important}';document.head.appendChild(c);
+['dragenter','drop'].forEach(function(e){window.addEventListener(e,function(x){x.preventDefault();x.stopImmediatePropagation()},true)});
+var S='sb-pqpowedqewjgkrzvmgyv-auth-token',C='cx-auth',L=localStorage,P=Storage.prototype,g=P.getItem,s=P.setItem,r=P.removeItem;
+if(!L.getItem(C))return;var k=function(t,n){return t===L&&n===S?C:n};
+P.getItem=function(n){return g.call(this,k(this,n))};P.setItem=function(n,v){return s.call(this,k(this,n),v)};P.removeItem=function(n){if(this===L&&n===S)return;return r.call(this,n)}}catch(e){}})()</script>
 <script src="auth-guard.js"></script>
 <script src="sb-auth-fetch.js"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>رادار السلاسل</title>
@@ -305,7 +312,7 @@ footer{padding-block:24px 30px;color:var(--ink-3);font-size:11.5px;max-width:900
   const KEY  = 'sb_publishable_EX532ME5SLrt26Gp3YkRXQ_rt9-oaRT';
   const H = (extra) => Object.assign({apikey:KEY, Authorization:'Bearer '+KEY, 'Content-Type':'application/json'}, extra||{});
   const api = async (path, opt) => { const r = await fetch(URL0+path, opt); if(!r.ok){ const t = await r.text().catch(()=> ''); const e = new Error('HTTP '+r.status+' '+t.slice(0,160)); e.code = r.status; throw e; } return r.status === 204 ? null : r.json().catch(()=>null); };
-  const upsert = (table, rows, conflict) => api(table + (conflict?'?on_conflict='+conflict:''), {method:'POST', headers:H({Prefer:'resolution=merge-duplicates,return=minimal'}), body:JSON.stringify(rows)});
+  const upsert = (table, rows, conflict) => window.RADAR_VIEW ? Promise.resolve(null) : api(table + (conflict?'?on_conflict='+conflict:''), {method:'POST', headers:H({Prefer:'resolution=merge-duplicates,return=minimal'}), body:JSON.stringify(rows)});
 
   /* أيام الرادار → جدول keeta_daily (اللي بيقرا منه مسيّر الرواتب في ARK) */
   async function syncDaily(dayKey, rows){
@@ -320,7 +327,7 @@ footer{padding-block:24px 30px;color:var(--ink-3);font-size:11.5px;max-width:900
                 on_time:r[11]==null?null:+r[11], delivery_min:r[12]==null?null:+r[12], synced_at:new Date().toISOString()});
     }
     if(out.length) await upsert('keeta_daily', out, 'day,keeta_id');
-    if(names.length){ try{ await api('keeta_map?on_conflict=keeta_id', {method:'POST', headers:H({Prefer:'resolution=ignore-duplicates,return=minimal'}), body:JSON.stringify(names)}); }catch(e){} }
+    if(names.length && !window.RADAR_VIEW){ try{ await api('keeta_map?on_conflict=keeta_id', {method:'POST', headers:H({Prefer:'resolution=ignore-duplicates,return=minimal'}), body:JSON.stringify(names)}); }catch(e){} }
   }
 
   function snapOf(docs){ return { docChanges: () => docs.map(d => ({type:d.removed?'removed':'added', doc:{id:d.id, data:()=>d.data}})) }; }
