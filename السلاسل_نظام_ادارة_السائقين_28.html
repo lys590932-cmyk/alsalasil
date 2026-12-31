@@ -24984,5 +24984,58 @@ window.addEventListener('load', function(){
   }catch(e){ console.warn('[ARK bootstrap]', e); }
 });
 </script>
+<!-- ════════ ARK-OBLIGATIONS: الالتزامات المالية (ark-obligations.html) — ديسمبر 2026 ════════ -->
+<style>#navRail #nav-oblig[style*="display: none"],.rail #nav-oblig[style*="display: none"]{display:none!important}</style>
+<script id="ark-oblig-v1">
+(function(){
+  'use strict';
+  function badge(n){ var b=document.getElementById('navObligBadge'); if(b){ b.textContent=n; b.style.display=n>0?'':'none'; } }
+  function mount(){
+    var ref=document.getElementById('nav-acc');
+    if(ref && !document.getElementById('nav-oblig')){
+      var b=document.createElement('button');
+      b.className='nav-tab'; b.id='nav-oblig'; b.style.position='relative';
+      b.setAttribute('data-tip','الالتزامات المالية'); b.setAttribute('onclick',"setMainView('oblig')");
+      b.innerHTML='<i class="ti ti-calendar-dollar"></i> <span>الالتزامات المالية</span><span id="navObligBadge" class="badge-dot" style="display:none">0</span>';
+      ref.parentNode.insertBefore(b, ref.nextSibling);
+    }
+    if(!document.getElementById('view-oblig')){
+      var p=document.getElementById('view-payroll'), v=document.createElement('div');
+      v.id='view-oblig';
+      v.style.cssText='display:none;height:calc(100vh - 56px);background:var(--bg);padding:0;overflow:hidden';
+      v.innerHTML='<iframe id="obligFrame" title="الالتزامات المالية" style="border:0;width:100%;height:100%;display:block"></iframe>';
+      (p && p.parentNode ? p.parentNode : document.body).insertBefore(v, p || null);
+    }
+    if(typeof window.setMainView==='function' && !window.__obligWrap){
+      window.__obligWrap=true;
+      var orig=window.setMainView;
+      var sv=function(view){
+        var r=orig.apply(this, arguments), on=view==='oblig' && currentView==='oblig';
+        var v=document.getElementById('view-oblig'), n=document.getElementById('nav-oblig');
+        if(v) v.style.display=on?'block':'none';
+        if(n) n.classList.toggle('on', on);
+        if(on){ var f=document.getElementById('obligFrame'); if(f && !f.getAttribute('src')) f.setAttribute('src','ark-obligations.html?v='+Date.now()); }
+        return r;
+      };
+      setMainView=sv; window.setMainView=sv;
+    }
+  }
+  /* شارة: المستحق خلال 3 أيام والمتأخر — للمدير والمحاسب */
+  function poll(){
+    if(['admin','accountant'].indexOf(window.ARK_ROLE)<0) return;
+    fetch(SUPA_URL+'/rest/v1/rpc/fin_due_soon',{method:'POST',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY,'Content-Type':'application/json'},body:'{}'})
+      .then(function(r){ return r.ok?r.json():null; }).then(function(j){ if(j) badge(+j.n||0); }).catch(function(){});
+  }
+  function init(){
+    if(typeof ARK_VIEW_META!=='undefined') ARK_VIEW_META.oblig=['الالتزامات المالية','المطلوب والمدفوع والسيولة'];
+    try{ mount(); }catch(e){ console.warn('[oblig]', e); }
+    if(typeof ROLE_PERMS!=='undefined' && ROLE_PERMS.accountant && ROLE_PERMS.accountant.view.indexOf('oblig')<0) ROLE_PERMS.accountant.view.push('oblig');
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
+  window.addEventListener('ark-auth-ready', function(){ setTimeout(poll, 4000); });
+  setInterval(poll, 900000);
+  window.addEventListener('message', function(e){ if(e.origin===location.origin && e.data && e.data.type==='oblig-badge') badge(+e.data.n||0); });
+})();
+</script>
 </body>
 </html>
