@@ -1,0 +1,131 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>/* جاي من كونكت: استخدم نفس دخول كونكت بدل ما يسجل مرة تانية */
+(function(){try{var S='sb-pqpowedqewjgkrzvmgyv-auth-token',C='cx-auth',L=localStorage,P=Storage.prototype,g=P.getItem,s=P.setItem,r=P.removeItem;
+if(!L.getItem(C)||!(/[?&]cx=1/.test(location.search)||!L.getItem(S)))return;var k=function(t,n){return t===L&&n===S?C:n};
+P.getItem=function(n){return g.call(this,k(this,n))};P.setItem=function(n,v){return s.call(this,k(this,n),v)};P.removeItem=function(n){if(k(this,n)===C&&n===S)return;return r.call(this,n)}}catch(e){}})()</script>
+<script src="auth-guard.js"></script><script src="sb-auth-fetch.js?v=2"></script>
+<title>غرفة القرارات</title><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#071b24);--ink:light-dark(#0b2a38,#eaf4f8);--mut:light-dark(#52707d,#9dbac6);--line:light-dark(#d5e1e6,#1f4050);--soft:light-dark(#eef5f8,#0e2a36);--card:light-dark(#fff,#0f2f3d);--teal:#004e6d;--act:light-dark(#00668e,#5cc3ea);--on:light-dark(#fff,#062430);--red:light-dark(#b3272d,#ff8d8d);--gold:#ffc24d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Alexandria,Tahoma,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.app{min-height:100%;display:flex;flex-direction:column}
+header{background:var(--teal);color:#fff;padding:18px max(16px,calc(50vw - 300px)) 22px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:20px;font-weight:700}
+.who{display:flex;background:#ffffff1f;border-radius:99px;padding:4px}
+.who button{min-height:44px;padding:0 14px;border-radius:99px;color:#fff;font-size:14px;font-weight:500}
+.who [aria-pressed=true]{background:#fff;color:var(--teal);font-weight:700}
+.cnt{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:18px}
+.cnt b{display:block;font-size:clamp(34px,11vw,50px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.cnt span{font-size:14px;color:#cfe5ee}
+.cnt small{font-size:16px;font-weight:600}
+main{flex:1;width:100%;max-width:632px;margin:0 auto;padding:20px 16px 28px}
+nav{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{flex:1;max-width:200px;min-height:60px;font-weight:600;color:var(--mut);border-top:3px solid transparent}
+nav [aria-selected=true]{color:var(--act);border-color:var(--act)}
+.sec{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}
+h2{font-size:19px;font-weight:700}.mut{color:var(--mut);font-size:14px}
+.deck{position:relative;display:grid}
+.deck>article{grid-area:1/1}
+.dc{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px 20px;box-shadow:0 14px 34px #00364c24;touch-action:pan-y;user-select:none;display:flex;flex-direction:column;gap:14px;position:relative}
+.dc.back{transform:translateY(12px) scale(.96);opacity:.55;pointer-events:none;box-shadow:none}
+.dc h3{font-size:23px;line-height:1.35;font-weight:700}
+.big{background:var(--teal);color:#fff;border-radius:18px;padding:16px 18px}
+.big b{display:block;font-size:42px;font-weight:800;line-height:1.15}.big span{font-size:14px;color:#d5e9f1}
+.cmp{display:grid;gap:8px}.cmp div{display:grid;grid-template-columns:112px 1fr auto;gap:10px;align-items:center;font-size:14px}
+.cmp i{display:block;height:16px;border-radius:5px;background:var(--act)}.cmp i.r{background:var(--red)}
+.cmp b{font-variant-numeric:tabular-nums}
+.sug{border-top:1px solid var(--line);padding-top:12px}.sug b{display:block;margin-bottom:2px}
+.stamp{position:absolute;top:18px;padding:6px 16px;border-radius:12px;font-weight:800;font-size:22px;opacity:0;background:var(--card);border:3px solid}
+.ok{left:16px;color:var(--act)}.no{right:16px;color:var(--red)}
+.act{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:28px}
+.act button,.btn{min-height:54px;border-radius:16px;font-weight:700;border:2px solid var(--line);background:var(--card);padding:0 14px}
+.act .y,.btn.p{background:var(--act);color:var(--on);border-color:var(--act)}.act .n{color:var(--red)}
+.hint{text-align:center;margin-top:12px}
+.done{background:var(--soft);border-radius:24px;padding:28px 20px;text-align:center;display:grid;gap:12px;justify-items:center}
+.item{border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px;background:var(--card);display:grid;gap:12px}
+.item h3{font-size:17px;line-height:1.45}
+.tag{justify-self:start;padding:3px 12px;border-radius:99px;font-size:14px;font-weight:700;background:var(--soft)}
+.tag.a{background:var(--act);color:var(--on)}.tag.x{background:var(--red);color:var(--bg)}
+.v{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.v div{background:var(--soft);border-radius:12px;padding:8px;text-align:center;font-size:14px}.v b{display:block}
+.task{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{font-size:14px;color:var(--mut);display:grid;gap:4px}
+select,input[type=text]{min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px;width:100%}
+.say{display:flex;gap:8px}.say button{flex:none}.note{background:var(--soft);border-radius:12px;padding:8px 12px;font-size:15px;overflow-wrap:anywhere}
+.res{background:var(--gold);color:#3a2600;border-radius:14px;padding:12px 14px;font-size:15px}.res b{display:block;font-size:20px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.wi{display:grid;gap:22px}.wi .sl{display:grid;gap:6px}.sl div{display:flex;justify-content:space-between;gap:10px}.sl b{font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;accent-color:var(--act);margin:0}
+.out{background:var(--teal);color:#fff;border-radius:22px;padding:20px}.out b{display:block;font-size:44px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums}.out p{font-size:14px;color:#d5e9f1}.out .d{font-weight:700;color:var(--gold);font-size:17px}
+.tg{display:flex;gap:12px;align-items:center;min-height:48px;color:var(--ink);font-size:16px;cursor:pointer}.tg input{width:24px;height:24px;accent-color:var(--act);flex:none}
+@media(prefers-reduced-motion:no-preference){.dc.fly{transition:transform .28s,opacity .28s}.dc.ret{transition:transform .2s}}
+.who{font-size:14px;font-weight:600;padding:0}.back{display:inline-grid;place-items:center;min-height:44px;padding:0 14px;border-radius:99px;background:#ffffff1f;color:#fff;text-decoration:none;font-size:14px;font-weight:600}
+textarea{min-height:88px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:10px 12px;font-size:16px;width:100%;resize:vertical}
+.frm{display:grid;gap:12px}.frm .btn{justify-self:start}.v{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}
+.dc p{overflow-wrap:anywhere;white-space:pre-line}.src{font-size:13px;color:var(--mut)}
+#toast{position:fixed;inset-inline:16px;bottom:84px;margin:auto;max-width:480px;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;font-weight:600;text-align:center;display:none;z-index:9}#toast.e{background:var(--red)}
+input[type=number]{min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:0 12px;font-size:16px;width:100%}button[disabled]{opacity:.5}.cnt{min-height:82px}</style></head><body>
+<div class="app"><header><div class="top"><h1>غرفة القرارات</h1><a class="back" href="connect.html?v=work">رجوع لكونكت</a></div>
+<div class="cnt"><div><b><bdi dir="ltr" id="c1">0</bdi></b><span>د.ك صافي أثر قراراتنا</span></div><div><b id="c2">0</b><span>د.ك سيولة ارتاحت</span></div></div></header>
+<main id="main"><p class="mut">بيحمّل القرارات…</p></main><nav role="tablist" id="nav"></nav></div><div id="toast" role="status"></div>
+<script>{
+const URL_='https://pqpowedqewjgkrzvmgyv.supabase.co',KEY='sb_publishable_EX532ME5SLrt26Gp3YkRXQ_rt9-oaRT';
+const $=i=>document.getElementById(i),f=x=>Number(x||0).toLocaleString('en-US',{maximumFractionDigits:0}),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const MSG={forbidden:'الحساب ده مش في غرفة القرارات.',locked:'القرار ده نزل مهمة، فالتصويت اتقفل.',not_approved:'القرار لسه مااتوافقش عليه.',PGRST202:'قاعدة غرفة القرارات لسه ماتركبتش.'};
+async function rpc(n,b){let r,j=null;try{r=await fetch(URL_+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify(b||{})});j=JSON.parse(await r.text()||'null')}catch(e){if(!r)throw new Error('مفيش اتصال بالنت. جرّب تاني.')}
+ if(!r.ok)throw new Error(MSG[j&&j.message]||MSG[j&&j.code]||(r.status===401||r.status===403||(j&&j.code)==='42501'?'الجلسة انتهت أو مالكش صلاحية. افتح كونكت وسجّل دخول تاني.':'حصلت مشكلة، جرّب تاني.'));return j}
+let toastT;const toast=(t,e)=>{const x=$('toast');x.textContent=t;x.className=e?'e':'';x.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>x.style.display='none',e?6000:2600)};
+let S=null,tab='dec',busy=false,last=null,W={rate:400,add:0,avg:270,car:120};
+const VT={y:'موافق',n:'لأ',t:'نتناقش'},ST={approved:['a','اتوافق عليه'],rejected:['x','مرفوض'],open:['','مستني أصوات']};
+const AR={documents:'مستندات',payroll:'رواتب',data_quality:'بيانات ناقصة',fuel:'بنزين',vehicles:'عربيات',orders:'طلبات',requests:'طلبات السواقين',fines:'مخالفات'};
+const dt=s=>{const d=new Date(s);return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{day:'numeric',month:'long',timeZone:'Asia/Kuwait'}).format(d)};
+const open=()=>S.list.filter(d=>d.status==='open'&&!d.votes[S.me]).sort((a,b)=>a.id-b.id);
+function head(){$('c1').textContent=(S.total.effect>0?'+':'')+f(S.total.effect);$('c2').textContent=f(S.total.cash);
+ const n=open().length;$('nav').innerHTML=[['dec','القرارات'+(n?' ('+n+')':'')],['log','السجل'],['wi','ماذا لو']].map(([k,t])=>`<button role="tab" data-tab="${k}" aria-selected="${tab===k}">${t}</button>`).join('')}
+const num=x=>Math.max(1,Math.min(100,+x||0));
+const card=d=>`<article class="dc" id="card"><span class="stamp ok">موافق</span><span class="stamp no">لأ</span><span class="src">${esc(AR[d.area]||(d.source==='auto'?'من تحليل النهارده':'من '+(d.by||'الإدارة')))}</span><h3>${esc(d.title)}</h3>${d.big?`<div class="big"><b>${esc(d.big)}</b><span>${esc(d.big_label)}</span></div>`:''}${d.bars.length?`<div class="cmp">${d.bars.map(c=>`<div><span>${esc(c[0])}</span><i class="${c[3]?'r':''}" style="width:${num(c[2])}%"></i><b>${esc(c[1])}</b></div>`).join('')}</div>`:''}<div class="sug">${d.suggest?`<b>${esc(d.suggest)}</b>`:''}${d.detail?`<p class="mut">${esc(d.detail)}</p>`:''}</div></article>`;
+function dec(){const q=open(),add='<button class="btn" data-tab="new">قرار جديد</button>';
+ if(!q.length){const w=S.list.filter(d=>d.status==='open').length;return `<div class="done"><h2>${w?'صوتك وصل':'مفيش قرارات مستنية'}</h2><p class="mut">${w?`فاضل ${w===1?'قرار واحد':w+' قرارات'} مستنيين باقي الأصوات.`:'القرارات الجديدة بتنزل كل يوم 8:30 الصبح من تحليل الشغل.'}</p><button class="btn p" data-tab="log">افتح السجل</button>${last?'<button class="btn" data-undo>رجّع آخر صوت</button>':''}${add}</div>`}
+ return `<div class="sec"><h2>قرارات النهارده</h2><span class="mut">فاضل ${q.length}</span></div><div class="deck">${q[1]?'<article class="dc back" aria-hidden="true"></article>':''}${card(q[0])}</div><div class="act"><button class="y" data-v="y">موافق</button><button data-v="t">نتناقش</button><button class="n" data-v="n">لأ</button></div><p class="mut hint">${S.need>1?'القرار محتاج صوتين.':'انت لوحدك في الغرفة، فصوتك بيعتمد القرار.'} اسحب الكارت يمين للموافقة وشمال للرفض.</p><div class="row">${last?'<button class="btn" data-undo>رجّع آخر صوت</button>':''}${add}</div>`}
+function item(d){const s=ST[d.status],t=d.task;return `<section class="item"><span class="tag ${s[0]}">${s[1]}</span><h3>${esc(d.status==='approved'&&d.suggest?d.suggest:d.title)}</h3>${d.status==='approved'&&d.suggest?`<p class="mut">${esc(d.title)}</p>`:''}<div class="v">${S.members.map(m=>`<div>${esc(m.n)}<b>${VT[d.votes[m.id]]||'لسه'}</b></div>`).join('')}</div>
+${d.status==='approved'&&!t&&!d.result_at?`<div class="task"><label>مين ينفّذ<select id="who-${d.id}">${S.team.map(m=>`<option value="${esc(m.id)}"${m.id===S.me?' selected':''}>${esc(m.n)}</option>`).join('')}</select></label><label>خلال<select id="day-${d.id}"><option value="1">يوم</option><option value="3" selected>3 أيام</option><option value="7">أسبوع</option><option value="14">أسبوعين</option></select></label></div><button class="btn p" data-task="${d.id}">نزّلها في المهام</button>`:''}
+${t?`<div class="note"><b>${t.status==='done'?'اتنفّذت':t.status==='cancelled'?'المهمة اتلغت':'مهمة على '+esc(t.who||'')}</b>${t.status==='open'||t.status==='doing'?'، لحد '+dt(t.due):''}${d.review_on&&!d.result_at?`. مراجعة النتيجة يوم ${dt(d.review_on+'T09:00:00Z')}`:''}</div>`:''}
+${d.result_at?`<div class="res"><b><bdi dir="ltr">${d.effect>0?'+':''}${f(d.effect)}</bdi> د.ك${d.cash?' وسيولة '+f(d.cash):''}</b>${esc(d.result_note||'')}</div>`:d.status==='approved'?`<details${d.review_on&&d.review_on<=S.today?' open':''}><summary class="btn" style="display:inline-grid;place-items:center;cursor:pointer">سجّل النتيجة</summary><form class="frm" data-res="${d.id}" style="margin-top:12px"><div class="task"><label>وفّر كام د.ك (بالسالب لو كلّف)<input type="number" step="any" id="ef-${d.id}" inputmode="text"></label><label>سيولة ارتاحت د.ك<input type="number" step="any" id="ca-${d.id}"></label></div><label>حصل إيه<input type="text" id="rn-${d.id}" maxlength="600"></label><button class="btn p">احفظ النتيجة</button></form></details>`:''}
+${d.notes.map(n=>`<div class="note"><b>${esc(n.n)}:</b> ${esc(n.b)}</div>`).join('')}<form class="say" data-say="${d.id}"><input type="text" id="n-${d.id}" aria-label="تعليق" placeholder="اكتب رأيك" maxlength="600" autocomplete="off"><button class="btn">إضافة</button></form></section>`}
+function log(){const L=S.list.filter(d=>d.status!=='open'||Object.keys(d.votes).length||d.notes.length);return L.length?`<div class="sec"><h2>سجل القرارات</h2><span class="mut">${S.total.n?'نتايج متسجلة: '+S.total.n:''}</span></div>`+L.map(item).join(''):`<div class="done"><h2>السجل لسه فاضي</h2><p class="mut">كل قرار تصوّت عليه هيتسجل هنا: مين هينفّذه، ونتيجته بالدينار.</p><button class="btn p" data-tab="dec">ابدأ التصويت</button></div>`}
+const neu=()=>`<div class="sec"><h2>قرار جديد</h2></div><form class="frm" id="newf"><label>الموضوع<input type="text" id="w-title" required minlength="3" maxlength="200"></label><label>الاقتراح<input type="text" id="w-sug" maxlength="600"></label><div class="task"><label>الرقم المهم<input type="text" id="w-big" maxlength="40" placeholder="1,100"></label><label>الرقم ده إيه<input type="text" id="w-lab" maxlength="160" placeholder="د.ك في الشهر"></label></div><label>تفاصيل<textarea id="w-det" maxlength="2000"></textarea></label><button class="btn p">ضيف القرار</button></form>`;
+const SL=[['rate','أجر السواق للطلب',300,600,10,v=>(v/1000).toFixed(3)+' د.ك'],['add','عربيات زيادة بسواقينها',0,20,1,v=>v],['avg','طلبات كل سواق جديد في الشهر',100,450,10,v=>v],['car','تكلفة العربية الجديدة في الشهر',0,300,10,v=>v+' د.ك']];
+const mar=(w,b)=>{const n=w.add*w.avg;return (b.car+n)*b.rc+b.moto*b.rm-(b.car+b.moto+n)*w.rate/1000-(b.car+n)*b.fuel-w.add*w.car};
+const mon=()=>new Intl.DateTimeFormat('ar-EG-u-nu-latn',{month:'long',timeZone:'UTC'}).format(new Date(S.base.month+'T00:00:00Z'));
+const wi=()=>`<div class="wi"><div class="out"><span>هامش كيتا في الشهر</span><b id="m1"></b><p class="d" id="m2"></p><p>قبل أقساط العربيات الحالية والإيجار والإقامات ورواتب الإدارة</p></div>${SL.map(s=>`<div class="sl"><div><label for="r-${s[0]}">${s[1]}</label><b id="o-${s[0]}"></b></div><input type="range" id="r-${s[0]}" data-k="${s[0]}" min="${s[2]}" max="${s[3]}" step="${s[4]}" value="${W[s[0]]}"></div>`).join('')}<div class="row"><button class="btn" data-wi0>رجّع الوضع الحالي</button></div><p class="mut">الحسبة من طلبات ${mon()} (${f(S.base.car+S.base.moto)} طلب)، ودخل الطلب من آخر فاتورة كيتا، والبنزين تقديري. تكلفة العربية الجديدة رقم مبدئي، عدّلها.</p></div>`;
+function calc(){const b=S.base,m=mar(W,b),d=Math.round(m)-Math.round(mar({rate:b.pay*1000,add:0,avg:0,car:0},b));SL.forEach(s=>$('o-'+s[0]).textContent=s[5](W[s[0]]));$('m1').textContent=f(m)+' د.ك';$('m2').textContent=d?(d>0?'زيادة ':'نقص ')+f(Math.abs(d))+' د.ك عن '+mon():'ده وضع '+mon()}
+function draw(){head();$('main').innerHTML={dec,log,wi,new:neu}[tab]();if(tab==='wi')calc();if(tab==='dec')drag()}
+async function load(){S=await rpc('room_state');draw()}
+async function run(fn,ok){if(busy)return;busy=true;try{await fn();await load();if(ok)toast(ok)}catch(e){toast(e.message,1);if(S)draw()}finally{busy=false}}
+function vote(v){const d=open()[0];if(!d||busy)return;const c=$('card');
+ if(c&&v!=='t'&&!matchMedia('(prefers-reduced-motion:reduce)').matches){c.classList.add('fly');c.style.transform=`translateX(${v==='y'?130:-130}%) rotate(${v==='y'?12:-12}deg)`;c.style.opacity=0}
+ run(async()=>{const s=await rpc('room_vote',{p_id:d.id,p_vote:v});last=d.id;if(v==='t'||s==='approved')tab='log'},v==='t'?'اكتب رأيك على القرار':v==='y'?'صوتك اتسجل: موافق':'صوتك اتسجل: لأ')}
+function drag(){const c=$('card');if(!c)return;let x0=null,dx=0;
+ c.onpointerdown=e=>{if(busy)return;x0=e.clientX;dx=0;c.classList.remove('ret');c.setPointerCapture(e.pointerId)};
+ c.onpointermove=e=>{if(x0===null)return;dx=e.clientX-x0;c.style.transform=`translateX(${dx}px) rotate(${dx/22}deg)`;c.querySelector('.ok').style.opacity=Math.min(1,Math.max(0,dx/90));c.querySelector('.no').style.opacity=Math.min(1,Math.max(0,-dx/90))};
+ c.onpointerup=c.onpointercancel=e=>{if(x0===null)return;x0=null;if(e.type==='pointerup'&&Math.abs(dx)>95)return vote(dx>0?'y':'n');c.classList.add('ret');c.style.transform='';c.querySelectorAll('.stamp').forEach(s=>s.style.opacity=0)}}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S)return;const a=b.dataset;
+ if(a.tab){tab=a.tab;draw();scrollTo(0,0)}else if(a.v)vote(a.v);else if('undo'in a){const i=last;run(async()=>{await rpc('room_vote',{p_id:i,p_vote:null});last=null;tab='dec'},'رجّعنا صوتك')}
+ else if(a.task){const i=+a.task,w=$('who-'+i).value,n=+$('day-'+i).value;run(()=>rpc('room_task',{p_id:i,p_who:w,p_days:n}),'نزلت في المهام')}
+ else if('wi0'in a){W={rate:S.base.pay*1000,add:0,avg:270,car:S.base.newcar};draw()}else if('retry'in a)boot()});
+document.addEventListener('submit',e=>{e.preventDefault();const t=e.target,a=t.dataset;
+ if(a.say){const v=$('n-'+a.say).value.trim();if(v)run(()=>rpc('room_note',{p_id:+a.say,p_body:v}))}
+ else if(a.res){const i=a.res,x=$('ef-'+i).value,y=$('ca-'+i).value;if(x===''&&y==='')return toast('اكتب الأثر أو السيولة بالدينار، ولو مفيش اكتب 0',1);run(()=>rpc('room_result',{p_id:+i,p_effect:+x||0,p_cash:+y||0,p_note:$('rn-'+i).value}),'النتيجة اتسجلت')}
+ else if(t.id==='newf')run(async()=>{await rpc('room_add',{p_title:$('w-title').value,p_detail:$('w-det').value,p_suggest:$('w-sug').value,p_big:$('w-big').value,p_label:$('w-lab').value});tab='dec'},'القرار اتضاف')});
+document.addEventListener('input',e=>{const k=e.target.dataset.k;if(k){W[k]=+e.target.value;calc()}});
+document.addEventListener('visibilitychange',()=>{const a=document.activeElement;if(!document.hidden&&S&&!busy&&tab!=='new'&&tab!=='wi'&&!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))load().catch(()=>{})});
+const boot=()=>load().then(()=>{W.rate=S.base.pay*1000;W.car=S.base.newcar}).catch(e=>{$('main').innerHTML=`<div class="done"><h2>مش قادر أفتح الغرفة</h2><p class="mut">${esc(e.message)}</p><button class="btn p" data-retry>جرّب تاني</button></div>`});
+document.addEventListener('click',e=>{if(e.target.closest('[data-retry]'))boot()});
+boot()}</script></body></html>
